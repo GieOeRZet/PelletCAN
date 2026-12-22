@@ -1,0 +1,88 @@
+// Jedyne źródło prawdy o domu. Jednostki: centymetry, z wektorów rzutu (1316 x 944).
+// x: na wschód (w prawo na rzucie), y: na południe (w dół, w stronę wejścia), z: w górę.
+
+export const SIZE = { w: 1316, d: 944 };
+export const GROUND_Z = -47;          // poziom gruntu (2 stopnie pod tarasem) - założenie
+export const DOOR_H = 205;            // światło 200 + ościeżnica
+export const DEFAULT_WALL_H = 260;    // rzut nie podaje wysokości - założenie
+
+// Prostokąty ścian [x0, y0, x1, y1]. Mogą się nakładać - i tak powstaje z nich JEDNA bryła.
+export const WALLS = [
+  // zewnętrzne
+  [0, 0, 1316, 32], [0, 0, 32, 944], [1284, 0, 1316, 944],
+  [0, 912, 383.5, 944], [351, 862, 383.5, 944], [351, 862, 965.5, 894],
+  [932.5, 862, 965.5, 944], [932.5, 912, 1316, 944],
+  // wewnętrzne
+  [217, 32, 227, 402], [217, 364.5, 227, 552], [32, 211.5, 217, 221.5],
+  [557, 32, 567, 364.5], [867, 32, 877, 364.5],
+  [217, 364.5, 877, 392],                        // północna ściana komunikacji
+  [32, 552, 965.5, 579],                         // południowa ściana komunikacji
+  [351, 579, 361.5, 912], [607.5, 579, 617.5, 862], [804, 579, 814, 862],
+  [814, 715.5, 965.5, 725], [954.5, 552, 965.5, 862],
+  [556, 579, 607.5, 616],                        // komin
+];
+
+// Otwory drzwiowe [x0, y0, x1, y1] - od podłogi do DOOR_H
+export const DOORWAYS = [
+  [217, 37, 227, 117],      // garderoba
+  [217, 402, 227, 492],     // łazienka
+  [261.5, 364.5, 351, 392], // sypialnia
+  [698, 364.5, 788, 392],   // pokój północny
+  [261.5, 552, 351, 579],   // pokój południowy
+  [698, 552, 798.5, 579],   // wiatrołap <-> komunikacja
+  [814, 552, 903.5, 579],   // WC
+  [607.5, 767, 617.5, 857], // kotłownia
+  [804, 730, 814, 800],     // spiżarnia: ZMIANA - z kuchni przeniesiona na wiatrołap
+  [698.5, 862, 798, 894],   // wejściowe
+];
+
+// Skrzydła: zawias, kierunek "zamknięte", kierunek otwierania, szerokość skrzydła
+export const DOORS = [
+  { id: 'wejsciowe',   hinge: [792.5, 862], closed: [-1, 0], swing: [0, -1], w: 88.5, exterior: true },
+  { id: 'kotlownia',   hinge: [617.5, 852], closed: [0, -1], swing: [1, 0],  w: 80 },
+  { id: 'wiatrolap',   hinge: [704, 552],   closed: [1, 0],  swing: [0, -1], w: 89 },
+  { id: 'wc',          hinge: [899, 552],   closed: [-1, 0], swing: [0, -1], w: 80.5 },
+  { id: 'pokoj_pd',    hinge: [345.5, 579], closed: [-1, 0], swing: [0, 1],  w: 80 },
+  { id: 'sypialnia',   hinge: [266, 364.5], closed: [1, 0],  swing: [0, -1], w: 80 },
+  { id: 'pokoj_pn',    hinge: [783, 364.5], closed: [-1, 0], swing: [0, -1], w: 80 },
+  { id: 'garderoba',   hinge: [227, 42],    closed: [0, 1],  swing: [1, 0],  w: 70 },
+  { id: 'lazienka',    hinge: [227, 406.5], closed: [0, 1],  swing: [1, 0],  w: 80 },
+];
+
+// Drzwi przesuwne spiżarni (jak na rzucie), po stronie wiatrołapu, odsuwane na północ
+export const SLIDING_PANTRY = { id: 'spizarnia', x: 800, y0: 726, y1: 804, travel: 72, open: 0.25 };
+
+// Okna: otwór w planie, parapet (z0), nadproże (z1), oś ramy. axis = wzdłuż której biegnie okno
+export const WINDOWS = [
+  { id: 'sypialnia', rect: [297, 0, 437, 32],      z0: 0,   z1: 230, axis: 'x', at: 19 },
+  { id: 'pokoj_pn',  rect: [637, 0, 777, 32],      z0: 90,  z1: 230, axis: 'x', at: 19 },
+  { id: 'salon',     rect: [946, 0, 1215, 32],     z0: 0,   z1: 230, axis: 'x', at: 19, sliding: true },
+  { id: 'kuchnia_e', rect: [1284, 426.5, 1316, 517], z0: 0, z1: 230, axis: 'y', at: 1297 },
+  { id: 'lazienka',  rect: [0, 301, 32, 421],      z0: 160, z1: 230, axis: 'y', at: 19 },
+  { id: 'pokoj_pd',  rect: [121.5, 912, 261.5, 944], z0: 90, z1: 230, axis: 'x', at: 925 },
+  { id: 'kotlownia', rect: [452.5, 862, 542.5, 894], z0: 90, z1: 210, axis: 'x', at: 875 },
+  { id: 'kuchnia_s', rect: [1054, 912, 1194, 944], z0: 90,  z1: 230, axis: 'x', at: 925 },
+];
+
+export const ROOMS = [
+  { id: 'garderoba',    name: 'Garderoba',    floor: 'wood', rect: [32, 32, 217, 211.5] },
+  { id: 'lazienka',     name: 'Łazienka',     floor: 'tile', rect: [32, 221.5, 217, 552] },
+  { id: 'sypialnia',    name: 'Sypialnia',    floor: 'wood', rect: [227, 32, 557, 364.5] },
+  { id: 'pokoj_pn',     name: 'Pokój',        floor: 'wood', rect: [567, 32, 867, 364.5] },
+  { id: 'salon',        name: 'Pokój dzienny', floor: 'wood', rect: [877, 32, 1284, 392] },
+  { id: 'kuchnia',      name: 'Kuchnia z jadalnią', floor: 'wood', rect: [965.5, 392, 1284, 912] },
+  { id: 'komunikacja',  name: 'Komunikacja',  floor: 'wood', rect: [227, 392, 965.5, 552] },
+  { id: 'pokoj_pd',     name: 'Pokój',        floor: 'wood', rect: [32, 579, 351, 912] },
+  { id: 'kotlownia',    name: 'Kotłownia',    floor: 'tile', rect: [361.5, 579, 607.5, 862] },
+  { id: 'wiatrolap',    name: 'Wiatrołap',    floor: 'tile', rect: [617.5, 579, 804, 862] },
+  { id: 'wc',           name: 'WC',           floor: 'tile', rect: [814, 579, 954.5, 715.5] },
+  { id: 'spizarnia',    name: 'Spiżarnia',    floor: 'tile', rect: [814, 725, 954.5, 862] },
+];
+
+// Zewnętrze: tylko taras i schody [x0, y0, x1, y1, z_góry]
+export const OUTSIDE = [
+  // taras północny 440 x 190 + 2 stopnie po 35
+  [826, -190, 1266, 0, -2], [826, -225, 1266, -190, -17], [826, -260, 1266, -225, -32],
+  // ganek wejściowy 550 x 100 + 2 stopnie po 35
+  [383.5, 894, 932.5, 994, -2], [383.5, 994, 932.5, 1029, -17], [383.5, 1029, 932.5, 1064, -32],
+];
