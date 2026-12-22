@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { houseFaces } from '../src/house.js';
-import { WALLS, DOORS, ROOMS, SIZE } from '../src/plan.js';
+import { DOORWAYS, WALLS, DOORS, ROOMS, SIZE } from '../src/plan.js';
 
 const faces = houseFaces(260);
 
@@ -42,4 +42,11 @@ test('podłogi nie wchodzą w ściany, zawiasy stoją przy ścianach', () => {
   }
   for (const d of DOORS) assert.ok(WALLS.some(([a, b, c, e]) =>
     d.hinge[0] >= a - 6 && d.hinge[0] <= c + 6 && d.hinge[1] >= b - 6 && d.hinge[1] <= e + 6), d.id);
+});
+
+test('progi podłóg leżą dokładnie w otworach drzwiowych, każdy raz', () => {
+  const progi = ROOMS.flatMap(r => r.progi || []).map(String);
+  assert.equal(new Set(progi).size, progi.length);
+  for (const p of progi) assert.ok(DOORWAYS.map(String).includes(p), p);
+  assert.equal(progi.length, DOORWAYS.length - 1);   // bez wejściowych
 });

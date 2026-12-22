@@ -68,23 +68,30 @@ export const WINDOWS = [
   { id: 'kuchnia', rect: [1054, 912, 1194, 944],   z0: 90,  z1: 230, outer: 's', depth: 19, sashes: ['kuchnia_l', 'kuchnia_p'] },
 ];
 
+// progi: otwory drzwiowe wykończone podłogą tego pomieszczenia (wzór biegnie przez nie bez przerwy)
 export const ROOMS = [
-  { id: 'garderoba',    name: 'Garderoba',    floor: 'wood', rect: [32, 32, 217, 211.5] },
-  { id: 'lazienka',     name: 'Łazienka',     floor: 'gres', rect: [32, 221.5, 217, 552] },
-  { id: 'sypialnia',    name: 'Sypialnia',    floor: 'wood', rect: [227, 32, 557, 364.5] },
-  { id: 'pokoj_pn',     name: 'Pokój',        floor: 'wood', rect: [567, 32, 867, 364.5] },
+  { id: 'garderoba',    name: 'Garderoba',    floor: 'panel', rect: [32, 32, 217, 211.5],
+    progi: [[217, 37, 227, 117]] },
+  { id: 'lazienka',     name: 'Łazienka',     floor: 'gres', rect: [32, 221.5, 217, 552],
+    progi: [[217, 402, 227, 492]] },
+  { id: 'sypialnia',    name: 'Sypialnia',    floor: 'panel', rect: [227, 32, 557, 364.5] },
+  { id: 'pokoj_pn',     name: 'Pokój',        floor: 'panel', rect: [567, 32, 867, 364.5] },
   { id: 'salon',        name: 'Salon', floor: 'gres', rect: [877, 32, 1284, 364.5] },
   // strefa dzienna jest otwarta; granice wg linii właściciela: x = 877 oraz zewnętrzne lica
   // ścian przedpokoju y = 364.5 i y = 579. poly = dokładny obrys, gdy strefa nie jest prostokątem
   { id: 'jadalnia',     name: 'Jadalnia',     floor: 'gres', rect: [877, 364.5, 1284, 579],
     poly: [[877, 364.5], [1284, 364.5], [1284, 579], [965.5, 579], [965.5, 552], [877, 552]] },
   { id: 'kuchnia',      name: 'Kuchnia',      floor: 'gres', rect: [965.5, 579, 1284, 912] },
-  { id: 'przedpokoj',   name: 'Przedpokój',   floor: 'gres', rect: [227, 392, 877, 552] },
-  { id: 'pokoj_pd',     name: 'Pokój',        floor: 'wood', rect: [32, 579, 351, 912] },
-  { id: 'kotlownia',    name: 'Kotłownia',    floor: 'tile', rect: [361.5, 579, 607.5, 862] },
-  { id: 'wiatrolap',    name: 'Wiatrołap',    floor: 'tile', rect: [617.5, 579, 804, 862] },
-  { id: 'wc',           name: 'WC',           floor: 'tile', rect: [814, 579, 954.5, 715.5] },
-  { id: 'spizarnia',    name: 'Spiżarnia',    floor: 'tile', rect: [814, 725, 954.5, 862] },
+  { id: 'przedpokoj',   name: 'Przedpokój',   floor: 'gres', rect: [227, 392, 877, 552],
+    progi: [[261.5, 364.5, 351, 392], [698, 364.5, 788, 392], [261.5, 552, 351, 579]] },
+  { id: 'pokoj_pd',     name: 'Pokój',        floor: 'panel', rect: [32, 579, 351, 912] },
+  { id: 'kotlownia',    name: 'Kotłownia',    floor: 'beton', rect: [361.5, 579, 607.5, 862] },
+  { id: 'wiatrolap',    name: 'Wiatrołap',    floor: 'marmur', rect: [617.5, 579, 804, 862],
+    progi: [[698, 552, 798.5, 579], [607.5, 767, 617.5, 857]] },
+  { id: 'wc',           name: 'WC',           floor: 'bialy', rect: [814, 579, 954.5, 715.5],
+    progi: [[814, 552, 903.5, 579]] },
+  { id: 'spizarnia',    name: 'Spiżarnia',    floor: 'marmur', rect: [814, 725, 954.5, 862],
+    progi: [[804, 730, 814, 800]] },
 ];
 
 // Zewnętrze: tylko taras i schody [x0, y0, x1, y1, z_góry]

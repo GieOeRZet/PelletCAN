@@ -60,13 +60,20 @@ export function createScene(container, opts) {
   }
 
   // --- podłogi ---
-  // Gres drewnopodobny 20 x 120 cm wzdłuż osi północ-południe (taras -> kuchnia), przesunięcie 1/3.
-  const GRES = 240;                               // bok powtarzalnego wzoru w cm (12 rzędów x 2 płytki)
-  const gresCanvas = () => {
-    const N = 2048, k = N / GRES, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  // Deski 20 x 120 cm wzdłuż osi północ-południe (taras -> kuchnia). Rzędy przesunięte o 1/3
+  // na przemian (0, 1/3, 0, 1/3...), jak na zdjęciach. Panele: wymiar deski przyjęty jak dla gresu.
+  const PLANKS = {
+    gres:  { seed: 41, tones: ['#a8a29e', '#a19b97', '#aea9a5', '#9b9591', '#a6a19e'], dark: '98,90,85', light: '205,201,197',
+             grain: ['#776d66', '#dbd6d0'], knots: 0.25, joint: '#2c2322', jointPx: 6 },
+    panel: { seed: 97, tones: ['#c3bbb0', '#bdb5aa', '#c9c1b6', '#b8b0a5', '#c1b9ae'], dark: '118,107,95', light: '226,220,211',
+             grain: ['#8b7f72', '#e6e0d6'], knots: 0.55, joint: '#4a4139', jointPx: 4 },
+  };
+  const PATTERN = 240;                               // bok powtarzalnego wzoru w cm (12 x 2 deski albo 4 x 4 płytki)
+  const plankCanvas = o => {
+    const N = 2048, k = N / PATTERN, cv = document.createElement('canvas'); cv.width = cv.height = N;
     const g = cv.getContext('2d');
-    let seed = 41; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const W = 20 * k, L = 120 * k, tones = ['#a8a29e', '#a19b97', '#aea9a5', '#9b9591', '#a6a19e'];
+    let seed = o.seed; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const W = 20 * k, L = 120 * k, tones = o.tones;
     const plank = document.createElement('canvas'); plank.width = Math.ceil(W); plank.height = Math.ceil(L);
     const t = plank.getContext('2d');
     for (let c = 0; c < 12; c++) for (let n = 0; n < 2; n++) {
@@ -75,68 +82,98 @@ export function createScene(container, opts) {
         const x = rnd() * W, y = rnd() * L, rx = W * (0.08 + rnd() * 0.2), ry = L * (0.12 + rnd() * 0.3);
         t.save(); t.translate(x, y); t.scale(rx, ry);
         const q = t.createRadialGradient(0, 0, 0, 0, 0, 1), dark = rnd() < 0.62;
-        q.addColorStop(0, dark ? 'rgba(98,90,85,.2)' : 'rgba(205,201,197,.24)'); q.addColorStop(1, dark ? 'rgba(98,90,85,0)' : 'rgba(205,201,197,0)');
+        q.addColorStop(0, `rgba(${dark ? o.dark : o.light},.22)`); q.addColorStop(1, `rgba(${dark ? o.dark : o.light},0)`);
         t.fillStyle = q; t.fillRect(-1, -1, 2, 2); t.restore();
       }
       for (let i = 0; i < 170; i++) {             // drobne słoje wzdłuż płytki
         const x = rnd() * W, y = rnd() * L, l = L * (0.05 + rnd() * 0.3), w = rnd() * 6 - 3;
-        t.globalAlpha = 0.08 + rnd() * 0.18; t.strokeStyle = rnd() < 0.7 ? '#776d66' : '#dbd6d0'; t.lineWidth = 0.6 + rnd() * 1.1;
+        t.globalAlpha = 0.08 + rnd() * 0.18; t.strokeStyle = o.grain[rnd() < 0.7 ? 0 : 1]; t.lineWidth = 0.6 + rnd() * 1.1;
         t.beginPath(); t.moveTo(x, y); t.quadraticCurveTo(x + w, y + l / 2, x, y + l); t.stroke();
       }
-      if (rnd() < 0.25) {                         // sęk
+      if (rnd() < o.knots) {                         // sęk
         const x = W * (0.25 + rnd() * 0.5), y = L * (0.1 + rnd() * 0.8);
         for (let i = 4; i > 0; i--) { t.globalAlpha = 0.08; t.fillStyle = '#5d524b'; t.beginPath(); t.ellipse(x, y, i * 2.2, i * 5, 0, 0, 7); t.fill(); }
       }
-      const y0 = ((c % 3) * 40 + n * 120) * k;
+      const y0 = ((c % 2) * 40 + n * 120) * k;
       for (const y of [y0, y0 - N]) {
         g.drawImage(plank, c * W, y);
-        g.fillStyle = '#2c2322';                  // ciemna fuga, lekko pogrubiona, żeby była czytelna z góry
-        g.fillRect(c * W, y - 3, W, 6);
+        g.fillStyle = o.joint;                      // fuga lekko pogrubiona, żeby była czytelna z góry
+        g.fillRect(c * W, y - o.jointPx / 2, W, o.jointPx);
       }
     }
-    g.fillStyle = '#2c2322';
-    for (let c = 0; c <= 12; c++) g.fillRect(c * W - 3, 0, 6, N);
+    g.fillStyle = o.joint;
+    for (let c = 0; c <= 12; c++) g.fillRect(c * W - o.jointPx / 2, 0, o.jointPx, N);
+    return cv;
+  };
+  // Płytki 60 x 60 cm, fuga na fugę. origin = punkt siatki fug [x, y]; marmur i beton odczytane ze zdjęć.
+  const SLABS = {
+    marmur: { seed: 23, origin: [804, 852], base: ['#e9e5e0', '#e6e2dd', '#ebe8e3'], joint: '#6b645c', jointPx: 5 },
+    beton:  { seed: 61, origin: [600, 804], base: ['#b4afa9', '#b1aca6', '#b7b2ac'], joint: '#4d4843', jointPx: 5 },
+    bialy:  { seed: 7,  origin: [814, 579], base: ['#e8e5e0'], joint: '#4a3a30', jointPx: 5 },   // siatka przyjęta: pełna płytka od narożnika
+  };
+  const slabCanvas = (kind, o) => {
+    const N = 2048, W = N / 4, cv = document.createElement('canvas'); cv.width = cv.height = N;
+    const g = cv.getContext('2d');
+    let seed = o.seed; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const blob = (x, y, rx, ry, rgb, a) => {
+      g.save(); g.translate(x, y); g.scale(rx, ry);
+      const q = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore();
+    };
+    // żyła: łamana wstęga o zmiennej szerokości, jaśniejsza w środku, ciemniejsza na brzegu
+    const vein = (x, y, a, len, width) => {
+      const a0 = a, up = [], down = [], steps = Math.ceil(len / 9);
+      for (let i = 0; i <= steps; i++) {
+        const f = Math.sin(Math.PI * i / steps), w = width * f * (0.35 + rnd() * 0.65) + 0.6;
+        a += (rnd() - 0.5) * 0.7 + (a0 - a) * 0.25; x += Math.cos(a) * 9; y += Math.sin(a) * 9;
+        const nx = -Math.sin(a), ny = Math.cos(a);
+        up.push([x + nx * w, y + ny * w]); down.unshift([x - nx * w * 0.6, y - ny * w * 0.6]);
+      }
+      g.beginPath(); [...up, ...down].forEach(([u, v], i) => (i ? g.lineTo(u, v) : g.moveTo(u, v))); g.closePath();
+      g.fillStyle = 'rgba(168,154,142,.55)'; g.fill();
+      g.beginPath(); up.forEach(([u, v], i) => (i ? g.lineTo(u, v) : g.moveTo(u, v)));
+      g.strokeStyle = 'rgba(128,108,94,.6)'; g.lineWidth = 1.8; g.stroke();
+    };
+    for (let c = 0; c < 4; c++) for (let n = 0; n < 4; n++) {
+      const X = c * W, Y = n * W;
+      g.save(); g.beginPath(); g.rect(X, Y, W, W); g.clip();
+      g.fillStyle = o.base[Math.floor(rnd() * o.base.length)]; g.fillRect(X, Y, W, W);
+      if (kind === 'marmur') {
+        const a = (rnd() < 0.7 ? 0.95 : 2.2) + (rnd() - 0.5) * 0.4;   // zwykle po skosie, czasem w drugą stronę
+        vein(X + rnd() * W * 0.45, Y - 10, a, W * (0.8 + rnd() * 0.6), 13);
+        if (rnd() < 0.75) vein(X + rnd() * W, Y + rnd() * W * 0.4, a + 0.3, W * (0.4 + rnd() * 0.5), 7);
+        for (let i = 0; i < 2; i++) vein(X + rnd() * W, Y + rnd() * W, a - 0.8 + rnd(), W * (0.2 + rnd() * 0.4), 1.5);
+      } else if (kind === 'beton') {
+        for (let i = 0; i < 26; i++) blob(X + rnd() * W, Y + rnd() * W, W * (0.08 + rnd() * 0.25), W * (0.06 + rnd() * 0.18),
+          rnd() < 0.5 ? '128,119,110' : '214,208,199', 0.09);
+        g.fillStyle = 'rgba(96,88,80,.22)';
+        for (let i = 0; i < 160; i++) g.fillRect(X + rnd() * W, Y + rnd() * W, 1.5, 1.5);
+      }
+      g.restore();
+    }
+    g.fillStyle = o.joint;
+    for (let i = 0; i <= 4; i++) { g.fillRect(i * W - o.jointPx / 2, 0, o.jointPx, N); g.fillRect(0, i * W - o.jointPx / 2, N, o.jointPx); }
     return cv;
   };
   const floorTexture = kind => {
-    if (kind === 'gres') {
-      const t = new THREE.CanvasTexture(gresCanvas());
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.anisotropy = 8;
-      return t;
-    }
-    const cv = document.createElement('canvas'); cv.width = cv.height = 256;
-    const g = cv.getContext('2d');
-    if (kind === 'tile') {
-      g.fillStyle = '#d5d6d4'; g.fillRect(0, 0, 256, 256);
-      g.strokeStyle = '#b4b6b4'; g.lineWidth = 3;
-      for (let i = 0; i <= 256; i += 128) { g.strokeRect(i, -2, 0.1, 260); g.strokeRect(-2, i, 260, 0.1); }
-    } else {
-      const tones = ['#cfa97c', '#c89f71', '#d4b087', '#c59b6c'];
-      for (let r = 0; r < 8; r++) {
-        for (let k = -1; k < 2; k++) {
-          g.fillStyle = tones[(r * 3 + k + 5) % 4];
-          g.fillRect(k * 256 + (r * 97) % 256, r * 32, 255, 31);
-          g.fillRect(k * 256 + (r * 97) % 256 - 256, r * 32, 255, 31);
-        }
-      }
-    }
-    const t = new THREE.CanvasTexture(cv);
+    const t = new THREE.CanvasTexture(PLANKS[kind] ? plankCanvas(PLANKS[kind]) : slabCanvas(kind, SLABS[kind]));
     t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = 4;
+    t.anisotropy = 8;
     return t;
   };
-  const textures = { wood: floorTexture('wood'), tile: floorTexture('tile'), gres: floorTexture('gres') };
+  const textures = Object.fromEntries([...Object.keys(PLANKS), ...Object.keys(SLABS)].map(k => [k, floorTexture(k)]));
   const rooms = new Map();
   for (const r of ROOMS) {
     const [x0, y0, x1, y1] = r.rect;
     const outline = r.poly || [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-    const geo = new THREE.ShapeGeometry(new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, -y)))).rotateX(-Math.PI / 2);
+    const parts = [outline, ...(r.progi || []).map(([a, b, c, d]) => [[a, b], [c, b], [c, d], [a, d]])];
+    const geo = new THREE.ShapeGeometry(parts.map(o => new THREE.Shape(o.map(([x, y]) => new THREE.Vector2(x, -y))))).rotateX(-Math.PI / 2);
     // UV z globalnych współrzędnych domu: wzór przechodzi między strefami bez przerwy
-    const uv = geo.attributes.uv, p = geo.attributes.position, step = { tile: 120, wood: 160, gres: GRES }[r.floor];
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / step, p.getZ(i) / step);
+    const uv = geo.attributes.uv, p = geo.attributes.position, step = PATTERN;
+    const [ox, oy] = SLABS[r.floor]?.origin || [0, 0];
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (p.getX(i) - ox) / step, (p.getZ(i) - oy) / step);
     const material = new THREE.MeshStandardMaterial({ map: textures[r.floor], roughness: 0.85 });
     const m = mesh(geo, material, false);
     m.receiveShadow = true;
