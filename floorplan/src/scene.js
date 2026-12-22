@@ -1,13 +1,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { houseFaces } from './house.js';
-import { buildFurniture } from './furniture.js';
 import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H } from './plan.js';
 
 const V = THREE.Vector3;
 
 export function createScene(container, opts) {
-  const { wallHeight, elevation, azimuth, labels, mirror, interactive, onRoomTap } = opts;
+  const { wallHeight, elevation, azimuth, labels, mirror, interactive, onTap } = opts;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -95,7 +94,7 @@ export function createScene(container, opts) {
     const m = mesh(geo, material, false);
     m.receiveShadow = true;
     m.position.set((x0 + x1) / 2, 0.3, (y0 + y1) / 2);
-    m.userData.room = r.id;
+    m.userData.tap = ['room', r.id];
     rooms.set(r.id, m);
     if (labels) root.add(label(r.name, (x0 + x1) / 2, (y0 + y1) / 2));
   }
@@ -110,23 +109,50 @@ export function createScene(container, opts) {
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, cv.width / 2, 32);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false }));
-    s.position.set(x, 120, y);
+    s.position.set(x, wallHeight, y);   // na koronie ścian: etykieta zostaje nad swoim pokojem przy obrocie
     s.scale.set(cv.width * 0.42, cv.height * 0.42, 1);
     s.renderOrder = 10;
     return s;
   }
 
+  // --- dekory ---
+  const grain = (base, lines) => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+    const g = cv.getContext('2d');
+    g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 90; i++) {
+      const x = rnd() * 256, w = 0.6 + rnd() * 2.2, wob = rnd() * 6 - 3;
+      g.strokeStyle = lines[i % lines.length]; g.lineWidth = w; g.globalAlpha = 0.25 + rnd() * 0.5;
+      g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + wob, 80, x - wob, 170, x, 256); g.stroke();
+    }
+    return cv;
+  };
+  const decor = (canvas, repeat) => {
+    const t = new THREE.CanvasTexture(canvas);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(...repeat);
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 });
+  };
+  const goldenOak = grain('#b57d35', ['#8a5418', '#d29c4e', '#70420f']);
+  const arcticOak = grain('#f3ede2', ['#ddd2c0', '#fffaf2', '#cfc2ad']);
+  // Extrude ma UV w cm, Box w zakresie 0..1
+  const oakWin = decor(goldenOak, [1 / 90, 1 / 90]), oakWinBox = decor(goldenOak, [1, 1]);
+  const doorMat = decor(arcticOak, [1, 1]), frameMat = decor(arcticOak, [1 / 100, 1 / 100]);
+
   // --- ościeżnice: jeden profil "U", bez łączeń w narożnikach ---
-  const doorMat = mat(0x9b6b43), frameMat = mat(0xd9d4cb), steel = mat(0x8d949c, { metalness: 0.6, roughness: 0.35 });
-  const frame = (alongX, a0, a1, b0, b1, t0, t1) => {
+  const steel = mat(0x8d949c, { metalness: 0.6, roughness: 0.35 });
+  const frame = (alongX, a0, a1, b0, b1, t0, t1, material) => {
     const s = new THREE.Shape();
     s.moveTo(a0, 0); s.lineTo(a0, DOOR_H); s.lineTo(a1, DOOR_H); s.lineTo(a1, 0);
     s.lineTo(b1, 0); s.lineTo(b1, DOOR_H - 5); s.lineTo(b0, DOOR_H - 5); s.lineTo(b0, 0); s.closePath();
     const geo = new THREE.ExtrudeGeometry(s, { depth: t1 - t0, bevelEnabled: false });
-    const m = mesh(geo, frameMat);
+    const m = mesh(geo, material);
     if (alongX) m.position.z = t0;
     else { m.rotation.y = -Math.PI / 2; m.position.x = t1; }
   };
+  const tappable = (obj, kind, id) => { obj.userData.tap = [kind, id]; return obj; };
 
   // --- skrzydła drzwi ---
   const movers = new Map();                 // id -> (wartość) => void
@@ -140,9 +166,9 @@ export function createScene(container, opts) {
     const depth = Math.min(thick, 12);
     const [t0, t1] = [face, face + inward * depth].sort((p, q) => p - q);
     const [a0, a1] = alongX ? [o[0], o[2]] : [o[1], o[3]];
-    frame(alongX, a0, a1, Math.min(a, b), Math.max(a, b), t0, t1);
+    frame(alongX, a0, a1, Math.min(a, b), Math.max(a, b), t0, t1, d.exterior ? mat(0x3d2b20) : frameMat);
 
-    const pivot = new THREE.Group();
+    const pivot = tappable(new THREE.Group(), 'door', d.id);
     pivot.position.set(hx, 0, hy);
     root.add(pivot);
     const closedRot = Math.atan2(-d.closed[1], d.closed[0]);
@@ -169,62 +195,114 @@ export function createScene(container, opts) {
     const panel = mesh(new THREE.BoxGeometry(3.5, DOOR_H, p.y1 - p.y0), doorMat);
     const handle = mesh(new THREE.BoxGeometry(2, 30, 3), steel);
     mesh(new THREE.BoxGeometry(4, 4, p.y1 - p.y0 + p.travel), steel).position.set(p.x + 2, DOOR_H + 4, (p.y0 + p.y1 - p.travel) / 2);
+    tappable(panel, 'door', p.id);
+    // wózki, na których skrzydło wisi na szynie
+    const hangers = [-1, 1].map(k => [k, mesh(new THREE.BoxGeometry(1.5, 16, 4), steel)]);
     movers.set(p.id, open => {
       const c = (p.y0 + p.y1) / 2 - open * p.travel;
       panel.position.set(p.x + 1.8, DOOR_H / 2 + 1, c);
+      for (const [k, h] of hangers) h.position.set(p.x - 0.7, DOOR_H - 1, c + k * 28);
       handle.position.set(p.x - 1, 103, c + (p.y1 - p.y0) / 2 - 8);
     });
   }
 
-  // --- okna ---
+  // --- okna i rolety ---
   const glass = new THREE.MeshStandardMaterial({ color: 0x9fd4f5, transparent: true, opacity: 0.32, roughness: 0.1, depthWrite: false });
-  const pvc = mat(0xfafafa, { roughness: 0.4 });
-  // rama z otworami jako jeden profil
-  const pane = (w, h, rim = 6, mullion = false) => {
-    const g = new THREE.Group();
+  const sillMat = mat(0xf2f0ec, { roughness: 0.4 });
+  // profil ramy z otworami (jedna bryła, bez łączeń w narożnikach)
+  const profile = (w, h, rim, depth, holes = [[rim, w - rim]]) => {
     const s = new THREE.Shape();
     s.moveTo(0, 0); s.lineTo(w, 0); s.lineTo(w, h); s.lineTo(0, h); s.closePath();
-    const spans = mullion ? [[rim, w / 2 - rim / 2], [w / 2 + rim / 2, w - rim]] : [[rim, w - rim]];
-    for (const [u0, u1] of spans) {
+    for (const [u0, u1] of holes) {
       const hole = new THREE.Path();
       hole.moveTo(u0, rim); hole.lineTo(u0, h - rim); hole.lineTo(u1, h - rim); hole.lineTo(u1, rim); hole.closePath();
       s.holes.push(hole);
     }
-    const f = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 6, bevelEnabled: false }).translate(0, 0, -3), pvc);
+    const f = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }).translate(0, 0, -depth / 2), oakWin);
     f.castShadow = f.receiveShadow = true;
-    const gl = new THREE.Mesh(new THREE.PlaneGeometry(w - rim, h - rim), glass);
-    gl.position.set(w / 2, h / 2, 0);
-    g.add(f, gl);
-    return g;
+    return f;
   };
+  const glazing = (w, h) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glass);
+    m.position.set(w / 2, h / 2, 0);
+    return m;
+  };
+  const boxIn = (parent, w, h, d, x, y, z, material) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    m.position.set(x, y, z); m.castShadow = m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  };
+  const slats = (() => {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 32;
+    const g = cv.getContext('2d');
+    g.drawImage(goldenOak, 0, 0, 256, 256, 0, 0, 256, 32);
+    g.fillStyle = 'rgba(255,230,180,.35)'; g.fillRect(0, 2, 256, 5);
+    g.fillStyle = 'rgba(50,25,0,.55)'; g.fillRect(0, 26, 256, 6);
+    return cv;
+  })();
+
   for (const w of WINDOWS) {
-    const alongX = w.axis === 'x';
     const [x0, y0, x1, y1] = w.rect;
-    const a0 = alongX ? x0 : y0, len = alongX ? x1 - x0 : y1 - y0, h = w.z1 - w.z0;
-    const place = (obj, a, off = 0) => {
-      if (alongX) obj.position.set(a, w.z0, w.at + off);
-      else { obj.rotation.y = -Math.PI / 2; obj.position.set(w.at + off, w.z0, a); }
-      root.add(obj);
-    };
-    if (w.sliding) {
-      const half = len / 2;
-      const fixed = pane(half + 3, h); place(fixed, a0 + half - 3, -3.5);
-      const slide = pane(half + 3, h); place(slide, a0, 3.5);
-      movers.set(w.id, open => { slide.position.x = a0 + open * (half - 6); });
-    } else {
-      place(pane(len, h, 6, len >= 120 && w.z0 > 0 && h > 100), a0);
-    }
-    if (w.z0 > 0) {                         // parapet wewnętrzny
-      const inside = alongX ? (y0 < SIZE.d / 2 ? y1 : y0) : (x0 < SIZE.w / 2 ? x1 : x0);
-      const geo = alongX ? new THREE.BoxGeometry(len + 8, 3, 14) : new THREE.BoxGeometry(14, 3, len + 8);
-      const dir = inside === (alongX ? y1 : x1) ? 1 : -1;
-      const m = mesh(geo, pvc);
-      if (alongX) m.position.set((x0 + x1) / 2, w.z0 + 1.5, inside + dir * 2);
-      else m.position.set(inside + dir * 2, w.z0 + 1.5, (y0 + y1) / 2);
+    const alongX = w.outer === 'n' || w.outer === 's';
+    const len = alongX ? x1 - x0 : y1 - y0, h = w.z1 - w.z0;
+    // układ lokalny okna: x wzdłuż ściany, y w górę, z od elewacji do wnętrza
+    const g = new THREE.Group();
+    const [px, pz, rot] = { n: [x0, y0, 0], s: [x1, y1, Math.PI], e: [x1, y0, -Math.PI / 2], w: [x0, y1, Math.PI / 2] }[w.outer];
+    g.position.set(px, w.z0, pz);
+    g.rotation.y = rot;
+    root.add(g);
+    const flip = w.outer === 's' || w.outer === 'w';   // lokalne x biegnie przeciwnie do rzutu
+
+    const n = w.sashes.length, cellW = len / n;
+    const cells = w.sashes.map((_, i) => [i * cellW, (i + 1) * cellW]);
+    const fr = profile(len, h, 6, 7, cells.map(([a, b], i) => [a + (i ? 3 : 6), b - (i < n - 1 ? 3 : 6)]));
+    fr.position.z = w.depth;
+    g.add(fr);
+
+    w.sashes.forEach((id, i) => {
+      const [a, b] = cells[flip ? n - 1 - i : i];
+      const u0 = a + (a === 0 ? 4 : 1), u1 = b - (b === len ? 4 : 1), sw = u1 - u0, sh = h - 8;
+      if (!id) {                                  // pole stałe: sama szyba w ramie
+        const gl = glazing(sw, sh);
+        gl.position.set((u0 + u1) / 2, h / 2, w.depth);
+        g.add(gl);
+        return;
+      }
+      const sash = tappable(new THREE.Group(), 'window', id);
+      sash.position.set(u0, 4, w.depth + (w.psk ? 7.5 : 4.5));   // zawias na dolnej krawędzi
+      const sf = profile(sw, sh, w.psk ? 8 : 7, 5);
+      sash.add(sf, glazing(sw, sh));
+      // klamka od strony wnętrza
+      const hx = a === 0 && n > 1 ? sw - 3.5 : 3.5;   // przy słupku środkowym
+      boxIn(sash, 2, 12, 2.5, hx, Math.min(sh * 0.45, 100), 4, steel);
+      g.add(sash);
+      movers.set(id, deg => { sash.rotation.x = THREE.MathUtils.degToRad(deg); });
+    });
+
+    // roleta zewnętrzna: skrzynka, prowadnice, pancerz
+    const boxH = Math.min(17, h * 0.22), boxD = w.depth - 4.5;
+    const shutter = tappable(new THREE.Group(), 'shutter', w.id);
+    boxIn(shutter, len, boxH, boxD, len / 2, h - boxH / 2, boxD / 2, oakWinBox);
+    for (const x of [2, len - 2]) boxIn(shutter, 4, h - boxH, 5, x, (h - boxH) / 2, 6, oakWinBox);
+    const tex = new THREE.CanvasTexture(slats);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    const curtain = boxIn(shutter, len - 6, 1, 2, len / 2, 0, 6, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
+    g.add(shutter);
+    movers.set(`roleta:${w.id}`, closed => {      // 0 = zwinięta, 1 = opuszczona
+      const drop = Math.max(0, Math.min(1, closed)) * (h - boxH);
+      curtain.visible = drop > 0.5;
+      curtain.scale.y = Math.max(drop, 0.5);
+      curtain.position.y = h - boxH - drop / 2;
+      tex.repeat.set(1, drop / 5.5);
+    });
+
+    if (w.z0 > 0) {                               // parapet wewnętrzny
+      const thick = alongX ? y1 - y0 : x1 - x0;
+      boxIn(g, len + 8, 3, 14, len / 2, 1.5, thick + 2, sillMat);
     }
   }
-
-  root.add(buildFurniture(mat));
 
   // --- światło ---
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8a85, 1.7));
@@ -299,13 +377,15 @@ export function createScene(container, opts) {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
     const r = renderer.domElement.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera);
-    const hit = ray.intersectObjects([...rooms.values()])[0];
-    if (hit) onRoomTap?.(hit.object.userData.room);
+    const hit = ray.intersectObjects(root.children, true).find(x => !x.object.isSprite && x.object.visible);
+    for (let o = hit?.object; o; o = o.parent) {
+      if (o.userData.tap) { onTap?.(...o.userData.tap); break; }
+    }
   });
   renderer.domElement.addEventListener('dblclick', resize);
 
   return {
-    setDoor(id, value) { movers.get(id)?.(value); render(); },
+    set(id, value) { movers.get(id)?.(value); render(); },
     setRoomLight(id, on, rgb = [255, 196, 110], brightness = 1) {
       const m = rooms.get(id)?.material;
       if (!m) return;

@@ -52,16 +52,19 @@ export const DOORS = [
 // Drzwi przesuwne spiżarni (jak na rzucie), po stronie wiatrołapu, odsuwane na północ
 export const SLIDING_PANTRY = { id: 'spizarnia', x: 800, y0: 726, y1: 804, travel: 72, open: 0.25 };
 
-// Okna: otwór w planie, parapet (z0), nadproże (z1), oś ramy. axis = wzdłuż której biegnie okno
+// Okna: otwór w planie, parapet (z0), nadproże (z1), głębokość osi ramy od elewacji (depth).
+// sashes: skrzydła od lewej do prawej PATRZĄC NA RZUT (dla ścian E/W: od góry rzutu w dół).
+// outer: strona elewacji (n/s/e/w). Każde skrzydło można uchylić; każde okno ma roletę zewnętrzną.
 export const WINDOWS = [
-  { id: 'sypialnia', rect: [297, 0, 437, 32],      z0: 0,   z1: 230, axis: 'x', at: 19 },
-  { id: 'pokoj_pn',  rect: [637, 0, 777, 32],      z0: 90,  z1: 230, axis: 'x', at: 19 },
-  { id: 'salon',     rect: [946, 0, 1215, 32],     z0: 0,   z1: 230, axis: 'x', at: 19, sliding: true },
-  { id: 'kuchnia_e', rect: [1284, 426.5, 1316, 517], z0: 0, z1: 230, axis: 'y', at: 1297 },
-  { id: 'lazienka',  rect: [0, 301, 32, 421],      z0: 160, z1: 230, axis: 'y', at: 19 },
-  { id: 'pokoj_pd',  rect: [121.5, 912, 261.5, 944], z0: 90, z1: 230, axis: 'x', at: 925 },
-  { id: 'kotlownia', rect: [452.5, 862, 542.5, 894], z0: 90, z1: 210, axis: 'x', at: 875 },
-  { id: 'kuchnia_s', rect: [1054, 912, 1194, 944], z0: 90,  z1: 230, axis: 'x', at: 925 },
+  { id: 'sypialnia', rect: [297, 0, 437, 32],        z0: 0,   z1: 230, outer: 'n', depth: 19, sashes: ['sypialnia_l', 'sypialnia_p'] },
+  { id: 'pokoj_pn',  rect: [637, 0, 777, 32],        z0: 90,  z1: 230, outer: 'n', depth: 19, sashes: ['pokoj_pn_l', 'pokoj_pn_p'] },
+  // taras: PSK - lewe skrzydło uchylne, prawe stałe (null)
+  { id: 'salon',     rect: [946, 0, 1215, 32],       z0: 0,   z1: 230, outer: 'n', depth: 16, sashes: ['salon', null], psk: true },
+  { id: 'kuchnia_e', rect: [1284, 426.5, 1316, 517], z0: 0,   z1: 230, outer: 'e', depth: 19, sashes: ['kuchnia_e'] },
+  { id: 'lazienka',  rect: [0, 301, 32, 421],        z0: 160, z1: 230, outer: 'w', depth: 19, sashes: ['lazienka'] },
+  { id: 'pokoj_pd',  rect: [121.5, 912, 261.5, 944], z0: 90,  z1: 230, outer: 's', depth: 19, sashes: ['pokoj_pd_l', 'pokoj_pd_p'] },
+  { id: 'kotlownia', rect: [452.5, 862, 542.5, 894], z0: 90,  z1: 210, outer: 's', depth: 19, sashes: ['kotlownia'] },
+  { id: 'kuchnia_s', rect: [1054, 912, 1194, 944],   z0: 90,  z1: 230, outer: 's', depth: 19, sashes: ['kuchnia_s_l', 'kuchnia_s_p'] },
 ];
 
 export const ROOMS = [

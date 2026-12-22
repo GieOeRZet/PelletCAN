@@ -10,19 +10,48 @@ writeFileSync('dist/podglad.html', `<!doctype html>
 <title>Rzut domu 2,5D</title>
 <meta name="claude:search" content="Interaktywny widok domu 2,5D z góry. Można go obracać, przybliżać i klikać pomieszczenia, aby zapalić w nich światło. Podgląd karty typu floor plan do Home Assistant.">
 <style>html,body{margin:0;height:100%;background:#1c2027;color:#cfd6df;font:14px system-ui,sans-serif}
-#card{height:calc(100% - 36px)}p{margin:0;height:36px;line-height:36px;text-align:center}</style></head>
-<body><div id="card"></div><p>Przeciągnij: obrót · kółko/szczypnięcie: zoom · klik w pokój: światło · dwuklik: reset</p>
+body{display:flex;flex-direction:column}#card{flex:1;min-height:0}
+nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px}
+button{font:inherit;color:inherit;background:#2c333f;border:1px solid #465064;border-radius:8px;padding:7px 14px;cursor:pointer}
+p{margin:0;padding:0 8px 8px;text-align:center;font-size:12px;opacity:.75}</style></head>
+<body><nav><button data-k="door">Drzwi</button><button data-k="window">Okna</button><button data-k="shutter">Rolety</button><button data-k="light">Światła</button></nav>
+<div id="card"></div><p>Przeciągnij: obrót · kółko/szczypnięcie: zoom · dotknij pokój, drzwi, okno lub roletę · dwuklik: reset widoku</p>
 <script>${js}</script>
 <script>
-const ids = ['garderoba','lazienka','sypialnia','pokoj_pn','salon','kuchnia','komunikacja','pokoj_pd','kotlownia','wiatrolap','wc','spizarnia'];
+const rooms = ['garderoba','lazienka','sypialnia','pokoj_pn','salon','kuchnia','komunikacja','pokoj_pd','kotlownia','wiatrolap','wc','spizarnia'];
+const doors = ['wejsciowe','kotlownia','wiatrolap','wc','pokoj_pd','sypialnia','pokoj_pn','garderoba','lazienka','spizarnia'];
+const windows = ['sypialnia_l','sypialnia_p','pokoj_pn_l','pokoj_pn_p','salon','kuchnia_e','lazienka','pokoj_pd_l','pokoj_pd_p','kotlownia','kuchnia_s_l','kuchnia_s_p'];
+const shutters = ['sypialnia','pokoj_pn','salon','kuchnia_e','lazienka','pokoj_pd','kotlownia','kuchnia_s'];
+const ids = { light: rooms.map(i => 'light.' + i), door: doors.map(i => 'binary_sensor.drzwi_' + i),
+  window: windows.map(i => 'binary_sensor.okno_' + i), shutter: shutters.map(i => 'cover.' + i) };
 const q = new URLSearchParams(location.search);
 const card = document.createElement('floorplan-3d-card');
+// atrapa Home Assistanta: drzwi startują uchylone, okna zamknięte, rolety podniesione
 const states = {};
-const hass = () => ({ states: { ...states }, callService: (d, s, { entity_id }) => {
-  states[entity_id] = { state: states[entity_id]?.state === 'on' ? 'off' : 'on', attributes: {} };
+ids.door.forEach(e => states[e] = { state: 'on', attributes: {} });
+ids.window.forEach(e => states[e] = { state: 'off', attributes: {} });
+ids.shutter.forEach(e => states[e] = { state: 'open', attributes: { current_position: 100 } });
+const set = (e, on) => {
+  if (e.startsWith('cover.')) states[e] = { state: on ? 'closed' : 'open', attributes: { current_position: on ? 0 : 100 } };
+  else states[e] = { state: on ? 'on' : 'off', attributes: {} };
+};
+const isOn = e => e.startsWith('cover.') ? states[e].attributes.current_position < 100 : states[e]?.state === 'on';
+const hass = () => ({ states: { ...states }, callService: (d, s, { entity_id }) => { set(entity_id, !isOn(entity_id)); card.hass = hass(); } });
+const map = (list, entities, key) => Object.fromEntries(list.map((i, n) => [i, { [key]: entities[n] }]));
+card.setConfig({ aspect_ratio: 'auto', elevation: +(q.get('el') || 70), azimuth: +(q.get('az') || 0), mirror: q.has('mirror'),
+  rooms: map(rooms, ids.light, 'light'), doors: map(doors, ids.door, 'entity'),
+  windows: map(windows, ids.window, 'entity'), shutters: map(shutters, ids.shutter, 'entity') });
+card.addEventListener('hass-more-info', e => {
+  const id = e.detail.entityId, p = states[id].attributes.current_position;
+  if (id.startsWith('cover.')) { const n = p === 100 ? 50 : p === 50 ? 0 : 100; states[id] = { state: n ? 'open' : 'closed', attributes: { current_position: n } }; }
+  else set(id, !isOn(id));
   card.hass = hass();
-} });
-card.setConfig({ aspect_ratio: 'auto', elevation: +(q.get('el') || 70), azimuth: +(q.get('az') || 0), mirror: q.has('mirror'), rooms: Object.fromEntries(ids.map(i => [i, { light: 'light.' + i }])) });
+});
+for (const b of document.querySelectorAll('button')) b.onclick = () => {
+  const list = ids[b.dataset.k], on = !list.some(isOn);
+  list.forEach(e => set(e, on));
+  card.hass = hass();
+};
 card.hass = hass();
 document.getElementById('card').appendChild(card);
 </script></body></html>`);

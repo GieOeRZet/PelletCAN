@@ -18,19 +18,28 @@ mirror: false        # true, jeśli dom zbudowano w odbiciu lustrzanym
 rooms:
   salon:     { light: light.salon }
   kotlownia: { light: light.kotlownia }
-doors:
+doors:                 # otwarte = uchylone 15°
   wejsciowe: { entity: binary_sensor.drzwi_wejsciowe }
+windows:               # otwarte = uchył skrzydła
+  salon:       { entity: binary_sensor.okno_tarasowe }
+  sypialnia_l: { entity: binary_sensor.okno_sypialnia_lewe }
+shutters:              # cover z current_position (100 = podniesiona)
+  salon: { entity: cover.roleta_salon }
 ```
 
 Pomieszczenia: `garderoba lazienka sypialnia pokoj_pn salon kuchnia komunikacja pokoj_pd kotlownia wiatrolap wc spizarnia`.
-Drzwi: `wejsciowe kotlownia wiatrolap wc pokoj_pd sypialnia pokoj_pn garderoba lazienka spizarnia salon` (salon = tarasowe przesuwne).
-Bez czujnika drzwi są uchylone o 15°; z czujnikiem pokazują stan (zamknięte / otwarte).
+Drzwi: `wejsciowe kotlownia wiatrolap wc pokoj_pd sypialnia pokoj_pn garderoba lazienka spizarnia`.
+Okna (skrzydła): `sypialnia_l sypialnia_p pokoj_pn_l pokoj_pn_p salon kuchnia_e lazienka pokoj_pd_l pokoj_pd_p kotlownia kuchnia_s_l kuchnia_s_p`.
+Rolety: `sypialnia pokoj_pn salon kuchnia_e lazienka pokoj_pd kotlownia kuchnia_s`.
+Bez encji: drzwi uchylone, okna zamknięte, rolety podniesione. Dotknięcie drzwi, okna lub rolety otwiera okno encji.
+
+Wykończenie: okna i rolety złoty dąb, drzwi wewnętrzne dąb arctic. Taras: PSK, uchylne lewe skrzydło. Model bez mebli.
 
 ## Zmiany względem rzutu
-- Drzwi spiżarni przeniesione z kuchni na wiatrołap (70/200, przesuwne); regał z tej ściany przestawiony na wschodnią.
+- Drzwi spiżarni przeniesione z kuchni na wiatrołap (70/200, przesuwne).
 
 ## Założenia (rzut ich nie podaje)
-Wysokość ścian 260 cm, grunt 47 cm poniżej podłogi (stopnie po 15 cm), wygląd mebli i kotła.
+Wysokość ścian 260 cm, grunt 47 cm poniżej podłogi (stopnie po 15 cm), podział okien 140 cm na dwa skrzydła.
 Salon: opis na rzucie 422 cm, rysunek (i suma 1316) daje 407 cm - przyjęto rysunek.
 Pominięto dach, okna dachowe, donice i zieleń.
 
