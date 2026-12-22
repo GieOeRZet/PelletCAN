@@ -70,11 +70,11 @@ export const WINDOWS = [
 
 export const ROOMS = [
   { id: 'garderoba',    name: 'Garderoba',    floor: 'wood', rect: [32, 32, 217, 211.5] },
-  { id: 'lazienka',     name: 'Łazienka',     floor: 'tile', rect: [32, 221.5, 217, 552] },
+  { id: 'lazienka',     name: 'Łazienka',     floor: 'gres', rect: [32, 221.5, 217, 552] },
   { id: 'sypialnia',    name: 'Sypialnia',    floor: 'wood', rect: [227, 32, 557, 364.5] },
   { id: 'pokoj_pn',     name: 'Pokój',        floor: 'wood', rect: [567, 32, 867, 364.5] },
-  { id: 'salon',        name: 'Pokój dzienny', floor: 'wood', rect: [877, 32, 1284, 392] },
-  { id: 'kuchnia',      name: 'Kuchnia z jadalnią', floor: 'wood', rect: [965.5, 392, 1284, 912] },
+  { id: 'salon',        name: 'Pokój dzienny', floor: 'gres', rect: [877, 32, 1284, 392] },
+  { id: 'kuchnia',      name: 'Kuchnia z jadalnią', floor: 'gres', rect: [965.5, 392, 1284, 912] },
   { id: 'komunikacja',  name: 'Komunikacja',  floor: 'wood', rect: [227, 392, 965.5, 552] },
   { id: 'pokoj_pd',     name: 'Pokój',        floor: 'wood', rect: [32, 579, 351, 912] },
   { id: 'kotlownia',    name: 'Kotłownia',    floor: 'tile', rect: [361.5, 579, 607.5, 862] },
