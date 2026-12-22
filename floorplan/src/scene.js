@@ -166,7 +166,7 @@ export function createScene(container, opts) {
     const depth = Math.min(thick, 12);
     const [t0, t1] = [face, face + inward * depth].sort((p, q) => p - q);
     const [a0, a1] = alongX ? [o[0], o[2]] : [o[1], o[3]];
-    frame(alongX, a0, a1, Math.min(a, b), Math.max(a, b), t0, t1, d.exterior ? mat(0x3d2b20) : frameMat);
+    frame(alongX, a0, a1, Math.min(a, b), Math.max(a, b), t0, t1, d.exterior ? mat(0x2f3437) : frameMat);
 
     const pivot = tappable(new THREE.Group(), 'door', d.id);
     pivot.position.set(hx, 0, hy);
@@ -178,7 +178,7 @@ export function createScene(container, opts) {
       const m = new THREE.Mesh(geo, material); m.position.set(x, y, z);
       m.castShadow = m.receiveShadow = true; pivot.add(m);
     };
-    part(new THREE.BoxGeometry(d.w, DOOR_H - 6, 4), d.exterior ? mat(0x4a3326) : doorMat, d.w / 2, (DOOR_H - 6) / 2 + 0.8, side * 2);
+    part(new THREE.BoxGeometry(d.w, DOOR_H - 6, 4), d.exterior ? mat(0x383e42) : doorMat, d.w / 2, (DOOR_H - 6) / 2 + 0.8, side * 2);
     for (const z of [side * 2 - 5, side * 2 + 5]) part(new THREE.BoxGeometry(14, 2.5, 2.5), steel, d.w - 12, 103, z);
     part(new THREE.CylinderGeometry(1.5, 1.5, 12, 12).rotateX(Math.PI / 2), steel, d.w - 7, 103, side * 2);
     movers.set(d.id, deg => {

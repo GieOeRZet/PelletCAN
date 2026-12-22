@@ -33,13 +33,13 @@ Okna (skrzydła): `sypialnia_l sypialnia_p pokoj_pn_l pokoj_pn_p salon kuchnia_e
 Rolety: `sypialnia pokoj_pn salon kuchnia_e lazienka pokoj_pd kotlownia kuchnia_s`.
 Bez encji: drzwi uchylone, okna zamknięte, rolety podniesione. Dotknięcie drzwi, okna lub rolety otwiera okno encji.
 
-Wykończenie: okna i rolety złoty dąb, drzwi wewnętrzne dąb arctic. Taras: PSK, uchylne lewe skrzydło. Model bez mebli.
+Wykończenie: okna i rolety złoty dąb, drzwi wewnętrzne dąb arctic, wejściowe antracyt. Taras: PSK, uchylne lewe skrzydło. Model bez mebli.
 
 ## Zmiany względem rzutu
 - Drzwi spiżarni przeniesione z kuchni na wiatrołap (70/200, przesuwne).
 
 ## Założenia (rzut ich nie podaje)
-Wysokość ścian 260 cm, grunt 47 cm poniżej podłogi (stopnie po 15 cm), podział okien 140 cm na dwa skrzydła.
+Wysokość ścian 260 cm, grunt 47 cm poniżej podłogi (stopnie po 15 cm).
 Salon: opis na rzucie 422 cm, rysunek (i suma 1316) daje 407 cm - przyjęto rysunek.
 Pominięto dach, okna dachowe, donice i zieleń.
 
