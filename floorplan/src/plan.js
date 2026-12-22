@@ -15,8 +15,8 @@ export const WALLS = [
   // wewnętrzne
   [217, 32, 227, 402], [217, 364.5, 227, 552], [32, 211.5, 217, 221.5],
   [557, 32, 567, 364.5], [867, 32, 877, 364.5],
-  [217, 364.5, 877, 392],                        // północna ściana komunikacji
-  [32, 552, 965.5, 579],                         // południowa ściana komunikacji
+  [217, 364.5, 877, 392],                        // północna ściana przedpokoju
+  [32, 552, 965.5, 579],                         // południowa ściana przedpokoju
   [351, 579, 361.5, 912], [607.5, 579, 617.5, 862], [804, 579, 814, 862],
   [814, 715.5, 965.5, 725], [954.5, 552, 965.5, 862],
   [556, 579, 607.5, 616],                        // komin
@@ -29,7 +29,7 @@ export const DOORWAYS = [
   [261.5, 364.5, 351, 392], // sypialnia
   [698, 364.5, 788, 392],   // pokój północny
   [261.5, 552, 351, 579],   // pokój południowy
-  [698, 552, 798.5, 579],   // wiatrołap <-> komunikacja
+  [698, 552, 798.5, 579],   // wiatrołap <-> przedpokój
   [814, 552, 903.5, 579],   // WC
   [607.5, 767, 617.5, 857], // kotłownia
   [804, 730, 814, 800],     // spiżarnia: ZMIANA - z kuchni przeniesiona na wiatrołap
@@ -61,11 +61,11 @@ export const WINDOWS = [
   { id: 'pokoj_pn',  rect: [637, 0, 777, 32],        z0: 90,  z1: 230, outer: 'n', depth: 19, sashes: ['pokoj_pn_l', 'pokoj_pn_p'] },
   // taras: PSK - lewe skrzydło uchylne, prawe stałe (null)
   { id: 'salon',     rect: [946, 0, 1215, 32],       z0: 0,   z1: 230, outer: 'n', depth: 16, sashes: ['salon', null], psk: true },
-  { id: 'kuchnia_e', rect: [1284, 426.5, 1316, 517], z0: 0,   z1: 230, outer: 'e', depth: 19, sashes: ['kuchnia_e'] },
+  { id: 'jadalnia', rect: [1284, 426.5, 1316, 517], z0: 0,   z1: 230, outer: 'e', depth: 19, sashes: ['jadalnia'] },
   { id: 'lazienka',  rect: [0, 301, 32, 421],        z0: 160, z1: 230, outer: 'w', depth: 19, sashes: ['lazienka'] },
   { id: 'pokoj_pd',  rect: [121.5, 912, 261.5, 944], z0: 90,  z1: 230, outer: 's', depth: 19, sashes: ['pokoj_pd_l', 'pokoj_pd_p'] },
   { id: 'kotlownia', rect: [452.5, 862, 542.5, 894], z0: 90,  z1: 210, outer: 's', depth: 19, sashes: ['kotlownia'] },
-  { id: 'kuchnia_s', rect: [1054, 912, 1194, 944],   z0: 90,  z1: 230, outer: 's', depth: 19, sashes: ['kuchnia_s_l', 'kuchnia_s_p'] },
+  { id: 'kuchnia', rect: [1054, 912, 1194, 944],   z0: 90,  z1: 230, outer: 's', depth: 19, sashes: ['kuchnia_l', 'kuchnia_p'] },
 ];
 
 export const ROOMS = [
@@ -73,9 +73,13 @@ export const ROOMS = [
   { id: 'lazienka',     name: 'Łazienka',     floor: 'gres', rect: [32, 221.5, 217, 552] },
   { id: 'sypialnia',    name: 'Sypialnia',    floor: 'wood', rect: [227, 32, 557, 364.5] },
   { id: 'pokoj_pn',     name: 'Pokój',        floor: 'wood', rect: [567, 32, 867, 364.5] },
-  { id: 'salon',        name: 'Pokój dzienny', floor: 'gres', rect: [877, 32, 1284, 392] },
-  { id: 'kuchnia',      name: 'Kuchnia z jadalnią', floor: 'gres', rect: [965.5, 392, 1284, 912] },
-  { id: 'komunikacja',  name: 'Komunikacja',  floor: 'wood', rect: [227, 392, 965.5, 552] },
+  { id: 'salon',        name: 'Salon', floor: 'gres', rect: [877, 32, 1284, 364.5] },
+  // strefa dzienna jest otwarta; granice wg linii właściciela: x = 877 oraz zewnętrzne lica
+  // ścian przedpokoju y = 364.5 i y = 579. poly = dokładny obrys, gdy strefa nie jest prostokątem
+  { id: 'jadalnia',     name: 'Jadalnia',     floor: 'gres', rect: [877, 364.5, 1284, 579],
+    poly: [[877, 364.5], [1284, 364.5], [1284, 579], [965.5, 579], [965.5, 552], [877, 552]] },
+  { id: 'kuchnia',      name: 'Kuchnia',      floor: 'gres', rect: [965.5, 579, 1284, 912] },
+  { id: 'przedpokoj',   name: 'Przedpokój',   floor: 'gres', rect: [227, 392, 877, 552] },
   { id: 'pokoj_pd',     name: 'Pokój',        floor: 'wood', rect: [32, 579, 351, 912] },
   { id: 'kotlownia',    name: 'Kotłownia',    floor: 'tile', rect: [361.5, 579, 607.5, 862] },
   { id: 'wiatrolap',    name: 'Wiatrołap',    floor: 'tile', rect: [617.5, 579, 804, 862] },

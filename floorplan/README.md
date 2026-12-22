@@ -18,6 +18,7 @@ mirror: false        # true, jeśli dom zbudowano w odbiciu lustrzanym
 rooms:
   salon:     { light: light.salon }
   kotlownia: { light: light.kotlownia }
+  pokoj_pn:  { name: Mój pokój }     # własna nazwa na etykiecie
 doors:                 # otwarte = uchylone 15°
   wejsciowe: { entity: binary_sensor.drzwi_wejsciowe }
 windows:               # otwarte = uchył skrzydła
@@ -27,14 +28,14 @@ shutters:              # cover z current_position (100 = podniesiona)
   salon: { entity: cover.roleta_salon }
 ```
 
-Pomieszczenia: `garderoba lazienka sypialnia pokoj_pn salon kuchnia komunikacja pokoj_pd kotlownia wiatrolap wc spizarnia`.
+Pomieszczenia: `garderoba lazienka sypialnia pokoj_pn salon jadalnia kuchnia przedpokoj pokoj_pd kotlownia wiatrolap wc spizarnia`.
 Drzwi: `wejsciowe kotlownia wiatrolap wc pokoj_pd sypialnia pokoj_pn garderoba lazienka spizarnia`.
-Okna (skrzydła): `sypialnia_l sypialnia_p pokoj_pn_l pokoj_pn_p salon kuchnia_e lazienka pokoj_pd_l pokoj_pd_p kotlownia kuchnia_s_l kuchnia_s_p`.
-Rolety: `sypialnia pokoj_pn salon kuchnia_e lazienka pokoj_pd kotlownia kuchnia_s`.
+Okna (skrzydła): `sypialnia_l sypialnia_p pokoj_pn_l pokoj_pn_p salon jadalnia lazienka pokoj_pd_l pokoj_pd_p kotlownia kuchnia_l kuchnia_p`.
+Rolety: `sypialnia pokoj_pn salon jadalnia lazienka pokoj_pd kotlownia kuchnia`.
 Bez encji: drzwi uchylone, okna zamknięte, rolety podniesione. Dotknięcie drzwi, okna lub rolety otwiera okno encji.
 
 Wykończenie: okna i rolety złoty dąb, drzwi wewnętrzne dąb arctic, wejściowe antracyt. Taras: PSK, uchylne lewe skrzydło. Model bez mebli.
-Salon, kuchnia i łazienka: gres drewnopodobny 20 x 120 cm, wzdłuż osi taras-kuchnia, przesunięcie 1/3.
+Przedpokój, salon, jadalnia, kuchnia (jedna ciągła podłoga) i łazienka: gres drewnopodobny 20 x 120 cm, wzdłuż osi taras-kuchnia, przesunięcie 1/3.
 Skrzydła wewnętrzne mają 5 pasków: `glass` w `src/plan.js` mówi, ile z nich (od góry) to mleczna szyba.
 
 ## Zmiany względem rzutu

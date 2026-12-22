@@ -36,3 +36,14 @@ test('przeszklenia drzwi wg ustaleń', async () => {
   for (const id of ['lazienka', 'wc']) assert.equal(glass[id], 2, id);
   for (const id of ['kotlownia', 'wiatrolap']) assert.equal(glass[id], 0, id);
 });
+
+test('strefa dzienna: przedpokój, salon, jadalnia i kuchnia stykają się i nie nachodzą', async () => {
+  const { ROOMS } = await import('../src/plan.js');
+  const rect = id => ROOMS.find(r => r.id === id).rect;
+  assert.equal(rect('przedpokoj')[2], rect('jadalnia')[0]);
+  assert.equal(rect('salon')[3], rect('jadalnia')[1]);
+  assert.equal(rect('jadalnia')[3], rect('kuchnia')[1]);
+  for (const id of ['przedpokoj', 'salon', 'jadalnia', 'kuchnia']) assert.equal(ROOMS.find(r => r.id === id).floor, 'gres');
+  for (const a of ROOMS) for (const b of ROOMS) if (a !== b) assert.ok(
+    Math.min(a.rect[2], b.rect[2]) <= Math.max(a.rect[0], b.rect[0]) || Math.min(a.rect[3], b.rect[3]) <= Math.max(a.rect[1], b.rect[1]), `${a.id}/${b.id}`);
+});

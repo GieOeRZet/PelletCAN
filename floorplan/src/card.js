@@ -39,6 +39,7 @@ class Floorplan3dCard extends HTMLElement {
       elevation: c.elevation ?? 70,
       azimuth: c.azimuth ?? 0,
       labels: c.labels ?? true,
+      names: Object.fromEntries(Object.entries(c.rooms || {}).map(([id, r]) => [id, r.name])),
       mirror: c.mirror ?? false,
       interactive: c.interactive ?? true,
       // pokój: przełącz światło; drzwi/okno/roleta: okno "więcej informacji" encji

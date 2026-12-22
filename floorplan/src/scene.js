@@ -6,7 +6,7 @@ import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H } from '.
 const V = THREE.Vector3;
 
 export function createScene(container, opts) {
-  const { wallHeight, elevation, azimuth, labels, mirror, interactive, onTap } = opts;
+  const { wallHeight, elevation, azimuth, labels, names = {}, mirror, interactive, onTap } = opts;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -131,17 +131,19 @@ export function createScene(container, opts) {
   const textures = { wood: floorTexture('wood'), tile: floorTexture('tile'), gres: floorTexture('gres') };
   const rooms = new Map();
   for (const r of ROOMS) {
-    const [x0, y0, x1, y1] = r.rect, w = x1 - x0, d = y1 - y0;
-    const geo = new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2);
+    const [x0, y0, x1, y1] = r.rect;
+    const outline = r.poly || [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    const geo = new THREE.ShapeGeometry(new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, -y)))).rotateX(-Math.PI / 2);
+    // UV z globalnych współrzędnych domu: wzór przechodzi między strefami bez przerwy
     const uv = geo.attributes.uv, p = geo.attributes.position, step = { tile: 120, wood: 160, gres: GRES }[r.floor];
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (p.getX(i) + (x0 + x1) / 2) / step, (p.getZ(i) + (y0 + y1) / 2) / step);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / step, p.getZ(i) / step);
     const material = new THREE.MeshStandardMaterial({ map: textures[r.floor], roughness: 0.85 });
     const m = mesh(geo, material, false);
     m.receiveShadow = true;
-    m.position.set((x0 + x1) / 2, 0.3, (y0 + y1) / 2);
+    m.position.y = 0.3;
     m.userData.tap = ['room', r.id];
     rooms.set(r.id, m);
-    if (labels) root.add(label(r.name, (x0 + x1) / 2, (y0 + y1) / 2));
+    if (labels) root.add(label(names[r.id] || r.name, (x0 + x1) / 2, (y0 + y1) / 2));
   }
 
   function label(text, x, y) {
