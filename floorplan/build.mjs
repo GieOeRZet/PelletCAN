@@ -8,6 +8,7 @@ const js = readFileSync('dist/floorplan-3d-card.js', 'utf8').replaceAll('</scrip
 writeFileSync('dist/podglad.html', `<!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rzut domu 2,5D</title>
+<meta name="claude:search" content="Interaktywny widok domu 2,5D z góry. Można go obracać, przybliżać i klikać pomieszczenia, aby zapalić w nich światło. Podgląd karty typu floor plan do Home Assistant.">
 <style>html,body{margin:0;height:100%;background:#1c2027;color:#cfd6df;font:14px system-ui,sans-serif}
 #card{height:calc(100% - 36px)}p{margin:0;height:36px;line-height:36px;text-align:center}</style></head>
 <body><div id="card"></div><p>Przeciągnij: obrót · kółko/szczypnięcie: zoom · klik w pokój: światło · dwuklik: reset</p>
