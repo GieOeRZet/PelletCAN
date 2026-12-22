@@ -37,7 +37,7 @@ Bez encji: drzwi uchylone, okna zamknięte, rolety podniesione. Dotknięcie drzw
 Wykończenie: okna i rolety złoty dąb, drzwi wewnętrzne dąb arctic, wejściowe antracyt. Taras: PSK, uchylne lewe skrzydło. Model bez mebli.
 Przedpokój, salon, jadalnia, kuchnia (jedna ciągła podłoga) i łazienka: gres drewnopodobny 20 x 120 cm, wzdłuż osi taras-kuchnia, przesunięcie 1/3 na przemian.
 Sypialnia z garderobą i oba pokoje: panele w tym samym układzie (wymiar deski przyjęty 20 x 120 cm).
-Wiatrołap ze spiżarnią: biały gres "marmur" 60 x 60 cm; kotłownia: gres "beton" 60 x 60 cm; WC: gładki biały, wymiar przyjęty 60 x 60 cm; wszystkie fuga na fugę.
+Wiatrołap ze spiżarnią: biały gres "marmur" 60 x 60 cm; kotłownia: gres "beton" 60 x 60 cm; WC: gładki biały 60 x 60 cm, ściany w płytkach 25 x 75 cm; wszystkie fuga na fugę.
 Skrzydła wewnętrzne mają 5 pasków: `glass` w `src/plan.js` mówi, ile z nich (od góry) to mleczna szyba.
 
 ## Zmiany względem rzutu

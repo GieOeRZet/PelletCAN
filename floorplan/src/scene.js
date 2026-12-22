@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { houseFaces } from './house.js';
-import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H } from './plan.js';
+import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TILES, CISTERN } from './plan.js';
 
 const V = THREE.Vector3;
 
@@ -59,6 +59,71 @@ export function createScene(container, opts) {
     mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
   }
 
+  // --- okładziny ścian z płytek ---
+  // Wzór 150 x 250 cm: 2 płytki x 10 rzędów; rzędy na wysokości 100-175 cm mają relief "fala".
+  const wallTileTexture = o => {
+    const k = 7, W = 75 * k, H = 25 * k, cv = document.createElement('canvas'); cv.width = 2 * W; cv.height = 10 * H;
+    const g = cv.getContext('2d');
+    let seed = 31; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let row = 0; row < 10; row++) for (let c = 0; c < 2; c++) {
+      const X = c * W, Y = (9 - row) * H;
+      g.save(); g.beginPath(); g.rect(X, Y, W, H); g.clip();
+      g.fillStyle = o.base; g.fillRect(X, Y, W, H);
+      for (let i = 0; i < 16; i++) {                // chmurki jak na betonie
+        g.save(); g.translate(X + rnd() * W, Y + rnd() * H); g.scale(W * (0.08 + rnd() * 0.2), H * (0.15 + rnd() * 0.35));
+        const q = g.createRadialGradient(0, 0, 0, 0, 0, 1), rgb = rnd() < 0.5 ? '120,114,108' : '230,227,222';
+        q.addColorStop(0, `rgba(${rgb},.16)`); q.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore();
+      }
+      if (o.waves === 'all' || (row >= 4 && row < 7)) for (let i = 0; i < 9; i++) {
+        const y = Y + (i + 0.5) * H / 9, a = 3 + rnd() * 4, f = rnd() * 6;
+        for (const [d, style] of [[0, 'rgba(95,89,83,.28)'], [4, 'rgba(255,253,248,.3)']]) {
+          g.beginPath();
+          for (let x = 0; x <= W; x += 15) g.lineTo(X + x, y + d + Math.sin(x / 60 + f) * a + Math.sin(x / 23 + f * 2) * 1.5);
+          g.strokeStyle = style; g.lineWidth = 3; g.stroke();
+        }
+      }
+      g.restore();
+    }
+    g.fillStyle = o.joint;
+    for (let i = 0; i <= 10; i++) g.fillRect(0, i * H - 2, 2 * W, 4);
+    for (let i = 0; i <= 2; i++) g.fillRect(i * W - 2, 0, 4, 10 * H);
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+    return t;
+  };
+  const wallTileMat = o => new THREE.MeshStandardMaterial({ map: wallTileTexture(o), roughness: 0.45, side: THREE.DoubleSide });
+  const lightTiles = wallTileMat({ base: '#dedbd6', joint: '#6f6962' });
+  const darkTiles = wallTileMat({ base: '#aba7a2', joint: '#7c7771', waves: 'all' });
+  // płaska okładzina na licu ściany; n = strona świata, w którą patrzy lico
+  const tiledFace = ({ room, n, at, span: [a, b], joint, door, z: [z0, z1] = [0, wallHeight - 0.2], zJoint = 0 }, material) => {
+    const alongX = n === 'n' || n === 's', dir = n === 's' || n === 'e' ? 1 : -1;
+    const pts = door
+      ? [[door[1], z0], [b, z0], [b, z1], [a, z1], [a, DOOR_H], [door[1], DOOR_H]]
+      : [[a, z0], [b, z0], [b, z1], [a, z1]];
+    const geo = new THREE.ShapeGeometry(new THREE.Shape(pts.map(([t, z]) => new THREE.Vector2(t, z))));
+    const { position: p, uv, normal } = geo.attributes, f = at + dir * 0.4;
+    for (let i = 0; i < p.count; i++) {
+      const t = p.getX(i), z = p.getY(i);
+      uv.setXY(i, (t - joint) / 150, (z - zJoint) / 250);
+      if (alongX) { p.setXYZ(i, t, z, f); normal.setXYZ(i, 0, 0, dir); } else { p.setXYZ(i, f, z, t); normal.setXYZ(i, dir, 0, 0); }
+    }
+    const m = mesh(geo, material, false);
+    m.receiveShadow = true;
+    m.userData.tap = ['room', room];
+  };
+  for (const w of WALL_TILES) tiledFace(w, lightTiles);
+  {
+    const { room, rect: [x0, y0, x1, y1], h } = CISTERN;
+    const core = mesh(new THREE.BoxGeometry(x1 - x0, h, y1 - y0), new THREE.MeshStandardMaterial({ color: 0xc4c0bb, roughness: 0.6 }));
+    core.position.set((x0 + x1) / 2, h / 2, (y0 + y1) / 2);
+    core.userData.tap = ['room', room];
+    tiledFace({ room, n: 'w', at: x0, span: [y0, y1], joint: y1 - 75, z: [0, h], zJoint: h }, darkTiles);
+    tiledFace({ room, n: 's', at: y1, span: [x0, x1], joint: x0, z: [0, h], zJoint: h }, darkTiles);
+    const trim = mesh(new THREE.BoxGeometry(1.2, 1.2, y1 - y0), new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.35, metalness: 0.3 }));
+    trim.position.set(x0, h, (y0 + y1) / 2);        // listwa narożna na krawędzi półki
+  }
+
   // --- podłogi ---
   // Deski 20 x 120 cm wzdłuż osi północ-południe (taras -> kuchnia). Rzędy przesunięte o 1/3
   // na przemian (0, 1/3, 0, 1/3...), jak na zdjęciach. Panele: wymiar deski przyjęty jak dla gresu.
@@ -105,11 +170,11 @@ export function createScene(container, opts) {
     for (let c = 0; c <= 12; c++) g.fillRect(c * W - o.jointPx / 2, 0, o.jointPx, N);
     return cv;
   };
-  // Płytki 60 x 60 cm, fuga na fugę. origin = punkt siatki fug [x, y]; marmur i beton odczytane ze zdjęć.
+  // Płytki 60 x 60 cm, fuga na fugę. origin = punkt siatki fug [x, y]; odczytany ze zdjęć.
   const SLABS = {
     marmur: { seed: 23, origin: [804, 852], base: ['#e9e5e0', '#e6e2dd', '#ebe8e3'], joint: '#6b645c', jointPx: 5 },
     beton:  { seed: 61, origin: [600, 804], base: ['#b4afa9', '#b1aca6', '#b7b2ac'], joint: '#4d4843', jointPx: 5 },
-    bialy:  { seed: 7,  origin: [814, 579], base: ['#e8e5e0'], joint: '#4a3a30', jointPx: 5 },   // siatka przyjęta: pełna płytka od narożnika
+    bialy:  { seed: 7,  origin: [872, 675.5], base: ['#e8e5e0'], joint: '#4a3a30', jointPx: 5 },
   };
   const slabCanvas = (kind, o) => {
     const N = 2048, W = N / 4, cv = document.createElement('canvas'); cv.width = cv.height = N;

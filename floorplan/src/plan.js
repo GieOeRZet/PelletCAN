@@ -94,6 +94,19 @@ export const ROOMS = [
     progi: [[804, 730, 814, 800]] },
 ];
 
+// Okładziny ścian z płytek 75 x 25 cm (poziomo, fuga na fugę; fugi poziome co 25 cm od podłogi).
+// n: kierunek lica do wnętrza, at: współrzędna lica, span: zakres wzdłuż ściany, joint: położenie fugi pionowej,
+// z: [dół, góra] (bez góry = do korony ściany), door: otwór drzwiowy do wycięcia
+export const WALL_TILES = [
+  { room: 'wc', n: 's', at: 579,   span: [814, 954.5],   joint: 879.5, door: [814, 903.5] },
+  { room: 'wc', n: 'n', at: 715.5, span: [814, 954.5],   joint: 889 },
+  { room: 'wc', n: 'e', at: 814,   span: [579, 715.5],   joint: 640.5 },
+  { room: 'wc', n: 'w', at: 954.5, span: [579, 715.5],   joint: 640.5 },
+];
+
+// Zabudowa stelaża WC przy ścianie wschodniej (wymiary odczytane ze zdjęć, ok. +-5 cm)
+export const CISTERN = { room: 'wc', rect: [936.5, 579, 954.5, 667], h: 120 };
+
 // Zewnętrze: tylko taras i schody [x0, y0, x1, y1, z_góry]
 export const OUTSIDE = [
   // taras północny 440 x 190 + 2 stopnie po 35
