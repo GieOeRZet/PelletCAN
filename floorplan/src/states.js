@@ -23,3 +23,10 @@ export function shutterClosed(state) {
   if (typeof p === 'number') return 1 - p / 100;
   return state?.state === 'closed' ? 1 : 0;
 }
+
+/** Kolor lampy RGBIC: null = efekt wielobarwny, inaczej [r, g, b]. */
+export function lampColor(state) {
+  const a = state?.attributes || {};
+  if (a.effect && !/^(none|off|solid)$/i.test(a.effect)) return null;
+  return a.rgb_color ?? [255, 214, 170];
+}

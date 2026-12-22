@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { furnishWc } from './wc.js';
 import { houseFaces } from './house.js';
 import { SIZE, ROOMS, DOORS, DOORWAYS, WINDOWS, SLIDING_PANTRY, DOOR_H, WALL_TILES, CISTERN } from './plan.js';
 
@@ -115,14 +116,24 @@ export function createScene(container, opts) {
   for (const w of WALL_TILES) tiledFace(w, lightTiles);
   {
     const { room, rect: [x0, y0, x1, y1], h } = CISTERN;
-    const core = mesh(new THREE.BoxGeometry(x1 - x0, h, y1 - y0), new THREE.MeshStandardMaterial({ color: 0xc4c0bb, roughness: 0.6 }));
+    const core = mesh(new THREE.BoxGeometry(x1 - x0, h, y1 - y0), mat(0x9a9691));
     core.position.set((x0 + x1) / 2, h / 2, (y0 + y1) / 2);
     core.userData.tap = ['room', room];
     tiledFace({ room, n: 'w', at: x0, span: [y0, y1], joint: y1 - 75, z: [0, h], zJoint: h }, darkTiles);
     tiledFace({ room, n: 's', at: y1, span: [x0, x1], joint: x0, z: [0, h], zJoint: h }, darkTiles);
+    // wierzch: ta sama płytka co front; ściemniona, bo pozioma płaszczyzna łapie więcej światła
+    const topMat = darkTiles.clone(); topMat.color.setScalar(0.8);
+    const top = new THREE.PlaneGeometry(x1 - x0, y1 - y0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, h + 0.1, (y0 + y1) / 2);
+    for (let i = 0, p = top.attributes.position; i < p.count; i++)
+      top.attributes.uv.setXY(i, (p.getZ(i) - (y1 - 75)) / 150, (p.getX(i) - x0 + 3) / 250);
+    const shelf = mesh(top, topMat, false);
+    shelf.receiveShadow = true;
+    shelf.userData.tap = ['room', room];
     const trim = mesh(new THREE.BoxGeometry(1.2, 1.2, y1 - y0), new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.35, metalness: 0.3 }));
     trim.position.set(x0, h, (y0 + y1) / 2);        // listwa narożna na krawędzi półki
   }
+
+  const wc = furnishWc({ root, mat, wallHeight });
 
   // --- podłogi ---
   // Deski 20 x 120 cm wzdłuż osi północ-południe (taras -> kuchnia). Rzędy przesunięte o 1/3
@@ -245,7 +256,7 @@ export function createScene(container, opts) {
     m.position.y = 0.3;
     m.userData.tap = ['room', r.id];
     rooms.set(r.id, m);
-    if (labels) root.add(label(names[r.id] || r.name, (x0 + x1) / 2, (y0 + y1) / 2));
+    if (labels) root.add(label(names[r.id] || r.name, ...(r.label || [(x0 + x1) / 2, (y0 + y1) / 2])));
   }
 
   function label(text, x, y) {
@@ -523,8 +534,8 @@ export function createScene(container, opts) {
   }
 
   // --- światło ---
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8a85, 1.7));
-  const sun = new THREE.DirectionalLight(0xfff4e6, 1.5);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9a968f, 1.9));
+  const sun = new THREE.DirectionalLight(0xfff4e6, 1.15);
   sun.position.set(-600, 1400, 700);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -532,6 +543,22 @@ export function createScene(container, opts) {
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 1.2;
   scene.add(sun);
+  // Światło rozproszone wnętrz: równe w całym domu, bez cieni; lekki skos różnicuje ściany
+  const fill = new THREE.DirectionalLight(0xffffff, 0.75);
+  fill.position.set(-350, 1400, 500);
+  scene.add(fill);
+  // Sufit: niewidoczny, ale zatrzymuje słońce - do środka wpada ono tylko przez okna.
+  // Leży tuż pod koroną ścian (korona zostaje w słońcu); poza `root`, więc nie przechwytuje dotknięć.
+  {
+    const e = 2, outline = [[e, e], [SIZE.w - e, e], [SIZE.w - e, SIZE.d - e], [932.5, SIZE.d - e], [932.5, 892], [383.5, 892], [383.5, SIZE.d - e], [e, SIZE.d - e]];
+    const ceiling = new THREE.Mesh(
+      new THREE.ShapeGeometry(new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, -y)))).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }));
+    ceiling.position.set(-SIZE.w / 2, wallHeight - 0.8, -SIZE.d / 2);
+    if (mirror) { ceiling.scale.x = -1; ceiling.position.x *= -1; }
+    ceiling.castShadow = true;
+    scene.add(ceiling);
+  }
 
   // --- kamera: widok 2,5D z góry ---
   const camera = new THREE.PerspectiveCamera(24, 1, 100, 20000);
@@ -610,8 +637,11 @@ export function createScene(container, opts) {
       m.emissive.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
       m.emissiveMap = m.map;
       m.emissiveIntensity = on ? 0.25 + 0.55 * brightness : 0;
+      if (id === 'wc') wc.setPlafon(on, rgb, brightness);
       render();
     },
+    // rgb = null: tryb wielobarwny
+    setLamp(id, on, rgb, brightness) { if (id === 'lustro_wc') { wc.setLamp(on, rgb, brightness); render(); } },
     dispose() { observer.disconnect(); cancelAnimationFrame(pending); controls.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); },
   };
 }

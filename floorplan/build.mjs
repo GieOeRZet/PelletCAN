@@ -22,7 +22,7 @@ const rooms = ['garderoba','lazienka','sypialnia','pokoj_pn','salon','jadalnia',
 const doors = ['wejsciowe','kotlownia','wiatrolap','wc','pokoj_pd','sypialnia','pokoj_pn','garderoba','lazienka','spizarnia'];
 const windows = ['sypialnia_l','sypialnia_p','pokoj_pn_l','pokoj_pn_p','salon','jadalnia','lazienka','pokoj_pd_l','pokoj_pd_p','kotlownia','kuchnia_l','kuchnia_p'];
 const shutters = ['sypialnia','pokoj_pn','salon','jadalnia','lazienka','pokoj_pd','kotlownia','kuchnia'];
-const ids = { light: rooms.map(i => 'light.' + i), door: doors.map(i => 'binary_sensor.drzwi_' + i),
+const ids = { light: [...rooms, 'lustro_wc'].map(i => 'light.' + i), door: doors.map(i => 'binary_sensor.drzwi_' + i),
   window: windows.map(i => 'binary_sensor.okno_' + i), shutter: shutters.map(i => 'cover.' + i) };
 const names = ${process.env.FLOORPLAN_NAMES || '{}'};   // prywatne nazwy pokoi, tylko w lokalnym buildzie
 const q = new URLSearchParams(location.search);
@@ -34,14 +34,14 @@ ids.window.forEach(e => states[e] = { state: 'off', attributes: {} });
 ids.shutter.forEach(e => states[e] = { state: 'open', attributes: { current_position: 100 } });
 const set = (e, on) => {
   if (e.startsWith('cover.')) states[e] = { state: on ? 'closed' : 'open', attributes: { current_position: on ? 0 : 100 } };
-  else states[e] = { state: on ? 'on' : 'off', attributes: {} };
+  else states[e] = { state: on ? 'on' : 'off', attributes: e === 'light.lustro_wc' ? { effect: 'RGBIC' } : {} };
 };
 const isOn = e => e.startsWith('cover.') ? states[e].attributes.current_position < 100 : states[e]?.state === 'on';
 const hass = () => ({ states: { ...states }, callService: (d, s, { entity_id }) => { set(entity_id, !isOn(entity_id)); card.hass = hass(); } });
 const map = (list, entities, key) => Object.fromEntries(list.map((i, n) => [i, { [key]: entities[n] }]));
 card.setConfig({ aspect_ratio: 'auto', elevation: +(q.get('el') || 70), azimuth: +(q.get('az') || 0), mirror: q.has('mirror'), labels: !q.has('bez-nazw'),
   rooms: Object.fromEntries(rooms.map((i, n) => [i, { light: ids.light[n], name: names[i] }])), doors: map(doors, ids.door, 'entity'),
-  windows: map(windows, ids.window, 'entity'), shutters: map(shutters, ids.shutter, 'entity') });
+  windows: map(windows, ids.window, 'entity'), shutters: map(shutters, ids.shutter, 'entity'), lamps: { lustro_wc: { entity: 'light.lustro_wc' } } });
 card.addEventListener('hass-more-info', e => {
   const id = e.detail.entityId, p = states[id].attributes.current_position;
   if (id.startsWith('cover.')) { const n = p === 100 ? 50 : p === 50 ? 0 : 100; states[id] = { state: n ? 'open' : 'closed', attributes: { current_position: n } }; }

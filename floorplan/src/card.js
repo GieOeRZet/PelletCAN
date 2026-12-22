@@ -1,6 +1,6 @@
 import { createScene } from './scene.js';
-import { ROOMS, DEFAULT_WALL_H } from './plan.js';
-import { OPENINGS, SHUTTERS, openingValue, shutterClosed } from './states.js';
+import { ROOMS, LAMPS, DEFAULT_WALL_H } from './plan.js';
+import { OPENINGS, SHUTTERS, openingValue, shutterClosed, lampColor } from './states.js';
 
 class Floorplan3dCard extends HTMLElement {
   setConfig(config) {
@@ -11,6 +11,8 @@ class Floorplan3dCard extends HTMLElement {
         if (!OPENINGS.some(o => o.id === id && o.kind === kind)) throw new Error(`Nieznane ${key}: ${id}`);
     for (const id of Object.keys(config.shutters || {}))
       if (!SHUTTERS.includes(id)) throw new Error(`Nieznana roleta: ${id}`);
+    for (const id of Object.keys(config.lamps || {}))
+      if (!LAMPS.includes(id)) throw new Error(`Nieznana lampa: ${id}`);
     this._config = config;
     this._destroy();
     if (this.isConnected) this._build();
@@ -42,13 +44,13 @@ class Floorplan3dCard extends HTMLElement {
       names: Object.fromEntries(Object.entries(c.rooms || {}).map(([id, r]) => [id, r.name])),
       mirror: c.mirror ?? false,
       interactive: c.interactive ?? true,
-      // pokój: przełącz światło; drzwi/okno/roleta: okno "więcej informacji" encji
+      // pokój i lampa: przełącz światło; drzwi/okno/roleta: okno "więcej informacji" encji
       onTap: (kind, id) => {
         const cfg = this._config;
         const entity = { room: cfg.rooms?.[id]?.light, door: cfg.doors?.[id]?.entity,
-          window: cfg.windows?.[id]?.entity, shutter: cfg.shutters?.[id]?.entity }[kind];
+          window: cfg.windows?.[id]?.entity, shutter: cfg.shutters?.[id]?.entity, lamp: cfg.lamps?.[id]?.entity }[kind];
         if (!entity) return;
-        if (kind === 'room') this._hass?.callService('homeassistant', 'toggle', { entity_id: entity });
+        if (kind === 'room' || kind === 'lamp') this._hass?.callService('homeassistant', 'toggle', { entity_id: entity });
         else this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: entity }, bubbles: true, composed: true }));
       },
     });
@@ -60,7 +62,7 @@ class Floorplan3dCard extends HTMLElement {
     const c = this._config, states = this._hass?.states || {};
     // odświeżaj tylko, gdy zmieniła się któraś z naszych encji
     const ids = [...Object.values(c.rooms || {}).map(r => r.light),
-      ...['doors', 'windows', 'shutters'].flatMap(k => Object.values(c[k] || {}).map(x => x.entity))];
+      ...['doors', 'windows', 'shutters', 'lamps'].flatMap(k => Object.values(c[k] || {}).map(x => x.entity))];
     const last = ids.map(id => states[id]);
     if (this._last && last.every((s, i) => s === this._last[i])) return;
     this._last = last;
@@ -68,6 +70,10 @@ class Floorplan3dCard extends HTMLElement {
     for (const [id, { light }] of Object.entries(c.rooms || {})) {
       const s = states[light];
       this._scene.setRoomLight(id, s?.state === 'on', s?.attributes?.rgb_color ?? undefined, (s?.attributes?.brightness ?? 255) / 255);
+    }
+    for (const id of LAMPS) {
+      const s = states[c.lamps?.[id]?.entity];
+      this._scene.setLamp(id, s?.state === 'on', lampColor(s), (s?.attributes?.brightness ?? 255) / 255);
     }
     for (const o of OPENINGS) {
       const cfg = (o.kind === 'door' ? c.doors : c.windows)?.[o.id];

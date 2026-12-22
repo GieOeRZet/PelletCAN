@@ -88,7 +88,7 @@ export const ROOMS = [
   { id: 'kotlownia',    name: 'Kotłownia',    floor: 'beton', rect: [361.5, 579, 607.5, 862] },
   { id: 'wiatrolap',    name: 'Wiatrołap',    floor: 'marmur', rect: [617.5, 579, 804, 862],
     progi: [[698, 552, 798.5, 579], [607.5, 767, 617.5, 857]] },
-  { id: 'wc',           name: 'WC',           floor: 'bialy', rect: [814, 579, 954.5, 715.5],
+  { id: 'wc',           name: 'WC',           floor: 'bialy', rect: [814, 579, 954.5, 715.5], label: [848, 594],
     progi: [[814, 552, 903.5, 579]] },
   { id: 'spizarnia',    name: 'Spiżarnia',    floor: 'marmur', rect: [814, 725, 954.5, 862],
     progi: [[804, 730, 814, 800]] },
@@ -106,6 +106,19 @@ export const WALL_TILES = [
 
 // Zabudowa stelaża WC przy ścianie wschodniej (wymiary odczytane ze zdjęć, ok. +-5 cm)
 export const CISTERN = { room: 'wc', rect: [936.5, 579, 954.5, 667], h: 120 };
+
+// Wyposażenie WC (położenie i wymiary odczytane ze zdjęć). wall: lico, na którym wisi element
+export const WC = {
+  room: [814, 579, 954.5, 715.5],
+  toilet: { wall: 936.5, y: 635, len: 52, width: 36, top: 43 },
+  flush: { w: 24, h: 17, z: 102 },
+  vanity: { rect: [825, 677.5, 873, 715.5], bottom: 30, top: 86 },
+  shelf: { rect: [920, 687, 951, 713], h: 78, trays: [10, 38, 66] },
+  mirror: { x: 851, z: 171, r: 24, hook: 221, wall: 715.5 },
+  plafon: { x: 884, y: 647, r: 15 },
+};
+// Dodatkowe lampy (poza światłem pokoju)
+export const LAMPS = ['lustro_wc'];
 
 // Zewnętrze: tylko taras i schody [x0, y0, x1, y1, z_góry]
 export const OUTSIDE = [

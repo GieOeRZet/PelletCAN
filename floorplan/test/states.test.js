@@ -47,3 +47,19 @@ test('strefa dzienna: przedpokój, salon, jadalnia i kuchnia stykają się i nie
   for (const a of ROOMS) for (const b of ROOMS) if (a !== b) assert.ok(
     Math.min(a.rect[2], b.rect[2]) <= Math.max(a.rect[0], b.rect[0]) || Math.min(a.rect[3], b.rect[3]) <= Math.max(a.rect[1], b.rect[1]), `${a.id}/${b.id}`);
 });
+
+test('lampa RGBIC: efekt = wielobarwnie, inaczej jeden kolor', async () => {
+  const { lampColor } = await import('../src/states.js');
+  assert.equal(lampColor({ state: 'on', attributes: { effect: 'Rainbow', rgb_color: [1, 2, 3] } }), null);
+  assert.deepEqual(lampColor({ state: 'on', attributes: { effect: 'none', rgb_color: [1, 2, 3] } }), [1, 2, 3]);
+  assert.deepEqual(lampColor(undefined), [255, 214, 170]);
+});
+
+test('wyposażenie WC mieści się w pomieszczeniu i nie nachodzi na siebie', async () => {
+  const { WC, CISTERN } = await import('../src/plan.js');
+  const t = WC.toilet, [x0, y0, x1, y1] = WC.room;
+  const rects = [CISTERN.rect, [t.wall - t.len, t.y - t.width / 2, t.wall, t.y + t.width / 2], WC.vanity.rect, WC.shelf.rect];
+  for (const [a, b, c, d] of rects) assert.ok(a >= x0 && b >= y0 && c <= x1 && d <= y1);
+  rects.forEach((p, i) => rects.slice(i + 1).forEach(q => assert.ok(
+    Math.min(p[2], q[2]) <= Math.max(p[0], q[0]) || Math.min(p[3], q[3]) <= Math.max(p[1], q[1]), `${p} / ${q}`)));
+});
