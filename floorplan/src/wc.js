@@ -104,73 +104,60 @@ export function furnishWc({ root, mat, wallHeight }) {
     }
   }
 
-  // --- lustro na ścianie południowej, przodem na północ; pierścień RGBIC tuż przy tafli ---
+  // --- lustro na ścianie południowej, przodem na północ ---
+  // Taśma RGBIC siedzi w silikonowej osłonie na froncie, po obwodzie: obudowa czarna, mleczny klosz
+  // zwrócony do środka. Światło pada więc wyłącznie na taflę, nigdy na ścianę.
   const mirror = new THREE.Group();
   mirror.userData.tap = ['lamp', 'lustro_wc'];
   root.add(mirror);
   const { x: mx, z: mz, r, hook, wall } = WC.mirror;
+  const inner = r - 2.6, glassR = inner - 0.7, back = 2.4, front = 5;      // promienie i odległości od ściany
   const facing = g => g.rotateY(Math.PI);
-  add(facing(new THREE.TorusGeometry(r - 1.2, 1.4, 12, 64)), black, mx, mz, wall - 2.4, mirror);
-  add(new THREE.CylinderGeometry(r - 1, r - 1, 2, 64).rotateX(Math.PI / 2), black, mx, mz, wall - 1.2, mirror);
-  add(facing(new THREE.CircleGeometry(r - 4.6, 64)), mat(0xb4c1c7, { roughness: 0.12 }), mx, mz, wall - 2.5, mirror);
-  const ringGeo = facing(new THREE.RingGeometry(r - 4.6, r - 2.4, 96, 1));
-  ringGeo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(ringGeo.attributes.position.count * 3).fill(1), 3));
-  const ringMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-  add(ringGeo, ringMat, mx, mz, wall - 2.7, mirror).castShadow = false;
+  add(new THREE.CylinderGeometry(r - 0.6, r - 0.6, back - 0.2, 64).rotateX(Math.PI / 2), black, mx, mz, wall - back / 2, mirror);
+  add(facing(new THREE.CircleGeometry(inner, 96)), mat(0xb4c1c7, { roughness: 0.12 }), mx, mz, wall - back, mirror);
+  const housing = new THREE.Shape().absarc(0, 0, r, 0, Math.PI * 2);
+  housing.holes.push(new THREE.Path().absarc(0, 0, inner, 0, Math.PI * 2, true));
+  add(new THREE.ExtrudeGeometry(housing, { depth: front - back + 0.2, bevelEnabled: false, curveSegments: 64 }), black, mx, mz, wall - front, mirror);
+  // klosz: wewnętrzna ścianka osłony, lekko pochylona ku tafli
+  const lensGeo = new THREE.CylinderGeometry(glassR, inner, front - back - 0.3, 96, 1, true).rotateX(Math.PI / 2);
+  lensGeo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(lensGeo.attributes.position.count * 3).fill(1), 3));
+  add(lensGeo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide }), mx, mz, wall - (front + back) / 2 + 0.1, mirror).castShadow = false;
   for (const d of [-1, 1]) rod([mx, hook, wall - 1.5], [mx + d * r * 0.86, mz + r * 0.5, wall - 1.5], 0.6, black, mirror);
   add(new THREE.CylinderGeometry(2.4, 2.4, 4, 24).rotateX(Math.PI / 2), black, mx, hook, wall - 2, mirror);
 
-  // poświata pierścienia na ścianie i podłodze (malowana, więc nie przenika do sąsiednich pomieszczeń)
-  const glow = (w, h) => {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 256;
-    const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({
-      map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-    m.visible = false; m.raycast = () => {};
-    root.add(m);
-    return { m, g: cv.getContext('2d'), map };
-  };
-  const [rx0, ry0, rx1, ry1] = WC.room;
-  const halo = glow(r * 4, r * 4);
-  halo.m.geometry.rotateY(Math.PI); halo.m.position.set(mx, mz, wall - 0.8);
-  // przytnij poświatę do ściany zachodniej (lustro wisi blisko narożnika)
-  {
-    const p = halo.m.geometry.attributes.position, uv = halo.m.geometry.attributes.uv;
-    for (let i = 0; i < p.count; i++) if (mx + p.getX(i) < rx0) {
-      p.setX(i, rx0 - mx); uv.setX(i, 0.5 + (mx - rx0) / (r * 4));
-    }
-  }
-  const pool = glow(rx1 - rx0, ry1 - ry0);
-  pool.m.geometry.rotateX(-Math.PI / 2); pool.m.position.set((rx0 + rx1) / 2, 0.7, (ry0 + ry1) / 2);
+  // blask na tafli: najmocniejszy przy kloszu, gaśnie ku środkowi
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const g = cv.getContext('2d'), map = new THREE.CanvasTexture(cv);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const shine = new THREE.Mesh(facing(new THREE.CircleGeometry(glassR, 96)), new THREE.MeshBasicMaterial({
+    map, transparent: true, depthWrite: false, toneMapped: false }));
+  shine.position.set(mx, mz, wall - back - 0.15);
+  mirror.add(shine);
 
   const setLamp = (on, rgb, brightness = 1) => {
     // rgb = null: tryb wielobarwny (RGBIC), inaczej jeden kolor na całym pierścieniu
     const stops = rgb ? [new THREE.Color().setRGB(...rgb.map(v => v / 255), THREE.SRGBColorSpace)] : RAINBOW;
     const at = f => { const i = f * (stops.length - 1), k = Math.min(Math.floor(i), Math.max(0, stops.length - 2));
       return stops.length === 1 ? stops[0] : stops[k].clone().lerp(stops[k + 1], i - k); };
-    const c = ringGeo.attributes.color, p = ringGeo.attributes.position, off = new THREE.Color(0xd9d7d2);
+    const c = lensGeo.attributes.color, p = lensGeo.attributes.position, off = new THREE.Color(0xd9d7d2);
     for (let i = 0; i < c.count; i++) {
       const q = on ? at((Math.atan2(p.getY(i), p.getX(i)) / (2 * Math.PI) + 1) % 1) : off;
       c.setXYZ(i, q.r, q.g, q.b);
     }
     c.needsUpdate = true;
-    halo.m.visible = pool.m.visible = on;
+    shine.visible = on;
     if (!on) return;
-    const css = q => `#${q.getHexString()}`;
-    for (const { m, g, map } of [halo, pool]) {
-      g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 256, 256);
-      const isHalo = m === halo.m;
-      const fill = isHalo ? g.createConicGradient(Math.PI, 128, 128) : g.createLinearGradient(0, 0, 256, 0);
-      for (let i = 0; i <= 12; i++) fill.addColorStop(i / 12, css(at(i / 12)));
-      g.fillStyle = fill; g.fillRect(0, 0, 256, 256);
-      g.globalCompositeOperation = 'destination-in';
-      const px = isHalo ? 128 : (mx - rx0) / (rx1 - rx0) * 256;
-      const fade = g.createRadialGradient(px, isHalo ? 128 : 256, 0, px, isHalo ? 128 : 256, isHalo ? 126 : 300);
-      fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(isHalo ? 0.5 : 0.25, 'rgba(0,0,0,.75)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = fade; g.fillRect(0, 0, 256, 256);
-      m.material.opacity = (isHalo ? 0.75 : 0.28) * (0.35 + 0.65 * brightness);
-      map.needsUpdate = true;
-    }
+    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, 256, 256);
+    const fill = g.createConicGradient(Math.PI, 128, 128);
+    for (let i = 0; i <= 12; i++) fill.addColorStop(i / 12, `#${at(i / 12).getHexString()}`);
+    g.fillStyle = fill; g.fillRect(0, 0, 256, 256);
+    g.globalCompositeOperation = 'destination-in';
+    const fade = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    fade.addColorStop(0, 'rgba(0,0,0,.03)'); fade.addColorStop(0.55, 'rgba(0,0,0,.12)');
+    fade.addColorStop(0.82, 'rgba(0,0,0,.42)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
+    g.fillStyle = fade; g.fillRect(0, 0, 256, 256);
+    shine.material.opacity = 0.35 + 0.65 * brightness;
+    map.needsUpdate = true;
   };
   setLamp(false);
 
