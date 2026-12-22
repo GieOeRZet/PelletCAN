@@ -136,13 +136,13 @@ export function createScene(container, opts) {
     return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 });
   };
   const goldenOak = grain('#b57d35', ['#8a5418', '#d29c4e', '#70420f']);
-  const arcticOak = grain('#f3ede2', ['#ddd2c0', '#fffaf2', '#cfc2ad']);
+  const arcticOak = grain('#f3f0ec', ['#dfdad4', '#fcfbf9', '#cdc7c0']);
   // Extrude ma UV w cm, Box w zakresie 0..1
   const oakWin = decor(goldenOak, [1 / 90, 1 / 90]), oakWinBox = decor(goldenOak, [1, 1]);
-  const doorMat = decor(arcticOak, [1, 1]), frameMat = decor(arcticOak, [1 / 100, 1 / 100]);
+  const frameMat = decor(arcticOak, [1 / 100, 1 / 100]);
 
   // --- ościeżnice: jeden profil "U", bez łączeń w narożnikach ---
-  const steel = mat(0x8d949c, { metalness: 0.6, roughness: 0.35 });
+  const steel = mat(0xb4b3b0, { metalness: 0.15, roughness: 0.4 });
   const frame = (alongX, a0, a1, b0, b1, t0, t1, material) => {
     const s = new THREE.Shape();
     s.moveTo(a0, 0); s.lineTo(a0, DOOR_H); s.lineTo(a1, DOOR_H); s.lineTo(a1, 0);
@@ -151,6 +151,60 @@ export function createScene(container, opts) {
     const m = mesh(geo, material);
     if (alongX) m.position.z = t0;
     else { m.rotation.y = -Math.PI / 2; m.position.x = t1; }
+  };
+  // opaska maskująca wokół otworu: jeden profil "U" na licu ściany
+  const casing = (alongX, a0, a1, b0, b1, face, dir) => {
+    const s = new THREE.Shape(), o = 5, top = DOOR_H + o;
+    s.moveTo(a0 - o, 0); s.lineTo(a0 - o, top); s.lineTo(a1 + o, top); s.lineTo(a1 + o, 0);
+    s.lineTo(b1, 0); s.lineTo(b1, DOOR_H - 5); s.lineTo(b0, DOOR_H - 5); s.lineTo(b0, 0); s.closePath();
+    const m = mesh(new THREE.ExtrudeGeometry(s, { depth: 1.2, bevelEnabled: false }), frameMat);
+    const t0 = dir > 0 ? face : face - 1.2;
+    if (alongX) m.position.z = t0;
+    else { m.rotation.y = -Math.PI / 2; m.position.x = t0 + 1.2; }
+  };
+
+  // --- skrzydło wewnętrzne wg zdjęcia: 2 ramiaki, 5 wąskich pasków (szyba mleczna lub listwa) ---
+  const LEAF_H = DOOR_H - 6, STILE = 0.155;      // ramiak jako ułamek szerokości
+  const STRIPS = [[0.179, 0.206], [0.327, 0.353], [0.472, 0.501], [0.619, 0.649], [0.766, 0.797]]; // od góry
+  const milk = new THREE.MeshStandardMaterial({ color: 0xf2f8fa, emissive: 0xdfeef2, emissiveIntensity: 0.32, transparent: true, opacity: 0.9, roughness: 0.3 });
+  const leafCanvas = glassCount => {
+    const W = 512, H = 1280, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'), sx = STILE * W;
+    // panele: słoje poziome
+    for (let y = 0; y < H; y += 160) {
+      g.save(); g.translate(0, y + 160); g.rotate(-Math.PI / 2); g.drawImage(arcticOak, 0, 0, 160, W); g.restore();
+    }
+    // ramiaki: słoje pionowe
+    for (const x of [0, W - sx]) g.drawImage(arcticOak, 0, 0, 80, 256, x, 0, sx, H);
+    const line = (y, a = 0.45, h = 2) => { g.fillStyle = `rgba(70,64,58,${a})`; g.fillRect(sx, y, W - 2 * sx, h); };
+    line(0.061 * H); line(0.916 * H);
+    g.fillStyle = 'rgba(60,55,50,.7)'; g.fillRect(sx - 1, 0, 3, H); g.fillRect(W - sx - 2, 0, 3, H);
+    STRIPS.slice(glassCount).forEach(([a, b]) => {      // listwa w kolorze drzwi
+      g.fillStyle = 'rgba(95,86,78,.10)'; g.fillRect(sx, a * H, W - 2 * sx, (b - a) * H);
+      line(a * H, 0.65, 3); line(b * H, 0.65, 3);
+    });
+    return cv;
+  };
+  const leafCanvases = new Map();
+  /** x: 0 = zawias, w = strona klamki; grubość wyśrodkowana na z = 0 */
+  const interiorLeaf = (w, glassCount) => {
+    const g = new THREE.Group(), s = new THREE.Shape(), sx = STILE * w;
+    s.moveTo(0, 0); s.lineTo(w, 0); s.lineTo(w, LEAF_H); s.lineTo(0, LEAF_H); s.closePath();
+    for (const [a, b] of STRIPS.slice(0, glassCount)) {
+      const y1 = LEAF_H * (1 - a), y0 = LEAF_H * (1 - b), hole = new THREE.Path();
+      hole.moveTo(sx, y0); hole.lineTo(sx, y1); hole.lineTo(w - sx, y1); hole.lineTo(w - sx, y0); hole.closePath();
+      s.holes.push(hole);
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(w - 2 * sx, y1 - y0, 1.2), milk);
+      pane.position.set(w / 2, (y0 + y1) / 2, 0);
+      g.add(pane);
+    }
+    if (!leafCanvases.has(glassCount)) leafCanvases.set(glassCount, leafCanvas(glassCount));
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 4, bevelEnabled: false }).translate(0, 0, -2),
+      decor(leafCanvases.get(glassCount), [1 / w, 1 / LEAF_H]));
+    m.material.map.anisotropy = 8;
+    m.castShadow = m.receiveShadow = true;
+    g.add(m);
+    return g;
   };
   const tappable = (obj, kind, id) => { obj.userData.tap = [kind, id]; return obj; };
 
@@ -163,10 +217,13 @@ export function createScene(container, opts) {
     const a = alongX ? hx : hy, b = a + (alongX ? d.closed[0] : d.closed[1]) * d.w;
     const face = alongX ? hy : hx, inward = -(alongX ? d.swing[1] : d.swing[0]);
     const thick = alongX ? o[3] - o[1] : o[2] - o[0];
-    const depth = Math.min(thick, 12);
+    const depth = d.exterior ? 12 : thick;            // ościeżnica wewnętrzna obejmuje cały mur
     const [t0, t1] = [face, face + inward * depth].sort((p, q) => p - q);
     const [a0, a1] = alongX ? [o[0], o[2]] : [o[1], o[3]];
     frame(alongX, a0, a1, Math.min(a, b), Math.max(a, b), t0, t1, d.exterior ? mat(0x2f3437) : frameMat);
+
+    if (!d.exterior) for (const [f, dir] of [[t0, -1], [t1, 1]])
+      casing(alongX, a0, a1, Math.min(a, b), Math.max(a, b), f, dir);
 
     const pivot = tappable(new THREE.Group(), 'door', d.id);
     pivot.position.set(hx, 0, hy);
@@ -178,9 +235,19 @@ export function createScene(container, opts) {
       const m = new THREE.Mesh(geo, material); m.position.set(x, y, z);
       m.castShadow = m.receiveShadow = true; pivot.add(m);
     };
-    part(new THREE.BoxGeometry(d.w, DOOR_H - 6, 4), d.exterior ? mat(0x383e42) : doorMat, d.w / 2, (DOOR_H - 6) / 2 + 0.8, side * 2);
-    for (const z of [side * 2 - 5, side * 2 + 5]) part(new THREE.BoxGeometry(14, 2.5, 2.5), steel, d.w - 12, 103, z);
-    part(new THREE.CylinderGeometry(1.5, 1.5, 12, 12).rotateX(Math.PI / 2), steel, d.w - 7, 103, side * 2);
+    if (d.exterior) part(new THREE.BoxGeometry(d.w, LEAF_H, 4), mat(0x383e42), d.w / 2, LEAF_H / 2 + 0.8, side * 2);
+    else {
+      const leaf = interiorLeaf(d.w, d.glass);
+      leaf.position.set(0, 0.8, side * 2);
+      pivot.add(leaf);
+    }
+    for (const k of [-1, 1]) {                         // klamka i zamek na kwadratowych rozetach
+      const z = side * 2 + k * 2.4;
+      part(new THREE.BoxGeometry(5, 5, 0.8), steel, d.w - 6, 105, z);
+      part(new THREE.BoxGeometry(5, 5, 0.8), steel, d.w - 6, 98, z);
+      part(new THREE.BoxGeometry(1.6, 1.6, 4), steel, d.w - 6, 105, z + k * 2);
+      part(new THREE.BoxGeometry(13, 1.6, 1.4), steel, d.w - 11.7, 105, z + k * 4);
+    }
     movers.set(d.id, deg => {
       const r = THREE.MathUtils.degToRad(deg);
       const x = d.closed[0] * Math.cos(r) + d.swing[0] * Math.sin(r);
@@ -192,7 +259,9 @@ export function createScene(container, opts) {
   // drzwi przesuwne spiżarni
   {
     const p = SLIDING_PANTRY;
-    const panel = mesh(new THREE.BoxGeometry(3.5, DOOR_H, p.y1 - p.y0), doorMat);
+    const panel = interiorLeaf(p.y1 - p.y0, p.glass), half = (p.y1 - p.y0) / 2;
+    panel.rotation.y = -Math.PI / 2;                   // lokalne x -> południe
+    root.add(panel);
     const handle = mesh(new THREE.BoxGeometry(2, 30, 3), steel);
     mesh(new THREE.BoxGeometry(4, 4, p.y1 - p.y0 + p.travel), steel).position.set(p.x + 2, DOOR_H + 4, (p.y0 + p.y1 - p.travel) / 2);
     tappable(panel, 'door', p.id);
@@ -200,9 +269,9 @@ export function createScene(container, opts) {
     const hangers = [-1, 1].map(k => [k, mesh(new THREE.BoxGeometry(1.5, 16, 4), steel)]);
     movers.set(p.id, open => {
       const c = (p.y0 + p.y1) / 2 - open * p.travel;
-      panel.position.set(p.x + 1.8, DOOR_H / 2 + 1, c);
+      panel.position.set(p.x + 1.8, 4, c - half);
       for (const [k, h] of hangers) h.position.set(p.x - 0.7, DOOR_H - 1, c + k * 28);
-      handle.position.set(p.x - 1, 103, c + (p.y1 - p.y0) / 2 - 8);
+      handle.position.set(p.x - 1, 103, c + half - 6);
     });
   }
 
@@ -355,15 +424,15 @@ export function createScene(container, opts) {
   controls.maxPolarAngle = Math.PI / 2.6;
   controls.addEventListener('change', render);
 
+  let moved = false;                          // po obrocie przez użytkownika zmiana rozmiaru nie resetuje widoku
+  controls.addEventListener('start', () => { moved = true; });
   const resize = () => {
     const w = container.clientWidth, h = container.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    fit();
-    controls.target.copy(target);
-    controls.update();
+    if (!moved) { fit(); controls.target.copy(target); controls.update(); }
     render();
   };
   const observer = new ResizeObserver(resize);
@@ -382,7 +451,7 @@ export function createScene(container, opts) {
       if (o.userData.tap) { onTap?.(...o.userData.tap); break; }
     }
   });
-  renderer.domElement.addEventListener('dblclick', resize);
+  renderer.domElement.addEventListener('dblclick', () => { moved = false; resize(); });
 
   return {
     set(id, value) { movers.get(id)?.(value); render(); },

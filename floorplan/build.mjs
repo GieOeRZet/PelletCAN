@@ -10,10 +10,10 @@ writeFileSync('dist/podglad.html', `<!doctype html>
 <title>Rzut domu 2,5D</title>
 <meta name="claude:search" content="Interaktywny widok domu 2,5D z góry. Można go obracać, przybliżać i klikać pomieszczenia, aby zapalić w nich światło. Podgląd karty typu floor plan do Home Assistant.">
 <style>html,body{margin:0;height:100%;background:#1c2027;color:#cfd6df;font:14px system-ui,sans-serif}
-body{display:flex;flex-direction:column}#card{flex:1;min-height:0}
-nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px}
-button{font:inherit;color:inherit;background:#2c333f;border:1px solid #465064;border-radius:8px;padding:7px 14px;cursor:pointer}
-p{margin:0;padding:0 8px 8px;text-align:center;font-size:12px;opacity:.75}</style></head>
+#card{height:calc(100% - 36px)}
+nav{position:fixed;top:0;left:0;right:0;z-index:1;pointer-events:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px}
+button{pointer-events:auto;font:inherit;color:inherit;background:#2c333f;border:1px solid #465064;border-radius:8px;padding:7px 14px;cursor:pointer}
+p{margin:0;height:36px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.2;opacity:.75}</style></head>
 <body><nav><button data-k="door">Drzwi</button><button data-k="window">Okna</button><button data-k="shutter">Rolety</button><button data-k="light">Światła</button></nav>
 <div id="card"></div><p>Przeciągnij: obrót · kółko/szczypnięcie: zoom · dotknij pokój, drzwi, okno lub roletę · dwuklik: reset widoku</p>
 <script>${js}</script>
@@ -38,7 +38,7 @@ const set = (e, on) => {
 const isOn = e => e.startsWith('cover.') ? states[e].attributes.current_position < 100 : states[e]?.state === 'on';
 const hass = () => ({ states: { ...states }, callService: (d, s, { entity_id }) => { set(entity_id, !isOn(entity_id)); card.hass = hass(); } });
 const map = (list, entities, key) => Object.fromEntries(list.map((i, n) => [i, { [key]: entities[n] }]));
-card.setConfig({ aspect_ratio: 'auto', elevation: +(q.get('el') || 70), azimuth: +(q.get('az') || 0), mirror: q.has('mirror'),
+card.setConfig({ aspect_ratio: 'auto', elevation: +(q.get('el') || 70), azimuth: +(q.get('az') || 0), mirror: q.has('mirror'), labels: !q.has('bez-nazw'),
   rooms: map(rooms, ids.light, 'light'), doors: map(doors, ids.door, 'entity'),
   windows: map(windows, ids.window, 'entity'), shutters: map(shutters, ids.shutter, 'entity') });
 card.addEventListener('hass-more-info', e => {

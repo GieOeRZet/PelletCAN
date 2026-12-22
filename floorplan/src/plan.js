@@ -36,21 +36,22 @@ export const DOORWAYS = [
   [698.5, 862, 798, 894],   // wejściowe
 ];
 
-// Skrzydła: zawias, kierunek "zamknięte", kierunek otwierania, szerokość skrzydła
+// Skrzydła: zawias, kierunek "zamknięte", kierunek otwierania, szerokość skrzydła.
+// glass: ile pasków (od góry, z 5) to mleczna szyba; pozostałe są listwami w kolorze drzwi
 export const DOORS = [
   { id: 'wejsciowe',   hinge: [792.5, 862], closed: [-1, 0], swing: [0, -1], w: 88.5, exterior: true },
-  { id: 'kotlownia',   hinge: [617.5, 852], closed: [0, -1], swing: [1, 0],  w: 80 },
-  { id: 'wiatrolap',   hinge: [704, 552],   closed: [1, 0],  swing: [0, -1], w: 89 },
-  { id: 'wc',          hinge: [899, 552],   closed: [-1, 0], swing: [0, -1], w: 80.5 },
-  { id: 'pokoj_pd',    hinge: [345.5, 579], closed: [-1, 0], swing: [0, 1],  w: 80 },
-  { id: 'sypialnia',   hinge: [266, 364.5], closed: [1, 0],  swing: [0, -1], w: 80 },
-  { id: 'pokoj_pn',    hinge: [783, 364.5], closed: [-1, 0], swing: [0, -1], w: 80 },
-  { id: 'garderoba',   hinge: [227, 42],    closed: [0, 1],  swing: [1, 0],  w: 70 },
-  { id: 'lazienka',    hinge: [227, 406.5], closed: [0, 1],  swing: [1, 0],  w: 80 },
+  { id: 'kotlownia',   hinge: [617.5, 852], closed: [0, -1], swing: [1, 0],  w: 80, glass: 0 },
+  { id: 'wiatrolap',   hinge: [704, 552],   closed: [1, 0],  swing: [0, -1], w: 89, glass: 0 },
+  { id: 'wc',          hinge: [899, 552],   closed: [-1, 0], swing: [0, -1], w: 80.5, glass: 2 },
+  { id: 'pokoj_pd',    hinge: [345.5, 579], closed: [-1, 0], swing: [0, 1],  w: 80, glass: 5 },
+  { id: 'sypialnia',   hinge: [266, 364.5], closed: [1, 0],  swing: [0, -1], w: 80, glass: 5 },
+  { id: 'pokoj_pn',    hinge: [783, 364.5], closed: [-1, 0], swing: [0, -1], w: 80, glass: 5 },
+  { id: 'garderoba',   hinge: [227, 42],    closed: [0, 1],  swing: [1, 0],  w: 70, glass: 5 },
+  { id: 'lazienka',    hinge: [227, 406.5], closed: [0, 1],  swing: [1, 0],  w: 80, glass: 2 },
 ];
 
 // Drzwi przesuwne spiżarni (jak na rzucie), po stronie wiatrołapu, odsuwane na północ
-export const SLIDING_PANTRY = { id: 'spizarnia', x: 800, y0: 726, y1: 804, travel: 72, open: 0.25 };
+export const SLIDING_PANTRY = { id: 'spizarnia', x: 800, y0: 726, y1: 804, travel: 72, open: 0.25, glass: 5 };
 
 // Okna: otwór w planie, parapet (z0), nadproże (z1), głębokość osi ramy od elewacji (depth).
 // sashes: skrzydła od lewej do prawej PATRZĄC NA RZUT (dla ścian E/W: od góry rzutu w dół).

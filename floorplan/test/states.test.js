@@ -28,3 +28,11 @@ test('pozycja rolety', () => {
   assert.equal(shutterClosed({ state: 'closed' }), 1);
   assert.equal(shutterClosed({ state: 'open', attributes: { current_position: 25 } }), 0.75);
 });
+
+test('przeszklenia drzwi wg ustaleń', async () => {
+  const { DOORS, SLIDING_PANTRY } = await import('../src/plan.js');
+  const glass = Object.fromEntries([...DOORS, SLIDING_PANTRY].map(d => [d.id, d.glass]));
+  for (const id of ['sypialnia', 'pokoj_pn', 'pokoj_pd', 'spizarnia', 'garderoba']) assert.equal(glass[id], 5, id);
+  for (const id of ['lazienka', 'wc']) assert.equal(glass[id], 2, id);
+  for (const id of ['kotlownia', 'wiatrolap']) assert.equal(glass[id], 0, id);
+});

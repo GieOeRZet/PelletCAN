@@ -34,6 +34,7 @@ Rolety: `sypialnia pokoj_pn salon kuchnia_e lazienka pokoj_pd kotlownia kuchnia_
 Bez encji: drzwi uchylone, okna zamknięte, rolety podniesione. Dotknięcie drzwi, okna lub rolety otwiera okno encji.
 
 Wykończenie: okna i rolety złoty dąb, drzwi wewnętrzne dąb arctic, wejściowe antracyt. Taras: PSK, uchylne lewe skrzydło. Model bez mebli.
+Skrzydła wewnętrzne mają 5 pasków: `glass` w `src/plan.js` mówi, ile z nich (od góry) to mleczna szyba.
 
 ## Zmiany względem rzutu
 - Drzwi spiżarni przeniesione z kuchni na wiatrołap (70/200, przesuwne).
