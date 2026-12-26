@@ -43,19 +43,19 @@ output:
     id: led_can
     pin: GPIO21
 
-# Wyjscia na przekaznikach polprzewodnikowych. Znaczenie ON zalezy od wlutowanej czesci K1/K2:
-#   CPC1017N (NO): ON = obwod zamkniety, OFF i brak zasilania = obwod otwarty
-#   CPC1117N (NC): ON = obwod otwarty,   OFF i brak zasilania = obwod zamkniety
+# Wyjscia normalnie zamkniete (NC, przekazniki CPC1117N):
+#   OFF, start i brak zasilania = obwod zamkniety, ON = obwod otwarty.
+# Przy czesciach CPC1017N (NO) dzialanie jest odwrotne.
 switch:
   - platform: gpio
     id: wyjscie_1
-    name: "Wyjscie 1"
+    name: "Wyjscie 1 - rozwarcie obwodu"
     icon: "mdi:electric-switch"
     pin: GPIO22
     restore_mode: ALWAYS_OFF
   - platform: gpio
     id: wyjscie_2
-    name: "Wyjscie 2"
+    name: "Wyjscie 2 - rozwarcie obwodu"
     icon: "mdi:electric-switch"
     pin: GPIO23
     restore_mode: ALWAYS_OFF

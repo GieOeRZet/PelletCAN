@@ -227,7 +227,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp 345a5151-1eb1-497f-942d-5ab82f2c57d1)
     )
-    (fp_text value "CPC1017N" (at 0 3) (layer "F.Fab") hide
+    (fp_text value "CPC1117N" (at 0 3) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp 3935b191-e8fd-4996-8060-19c35c61e4f0)
     )
@@ -2531,7 +2531,7 @@
         (effects (font (size 0.8 0.8) (thickness 0.12)))
       (tstamp bfe4dd01-4692-49d4-afb6-8700717947f3)
     )
-    (fp_text value "CPC1017N" (at 0 3) (layer "F.Fab") hide
+    (fp_text value "CPC1117N" (at 0 3) (layer "F.Fab") hide
         (effects (font (size 1 1) (thickness 0.15)))
       (tstamp fb5b81fd-33d1-44c9-adf8-7417fb2df516)
     )
