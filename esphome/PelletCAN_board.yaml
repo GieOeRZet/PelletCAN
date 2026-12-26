@@ -1,0 +1,59 @@
+# =====================================================================
+# Dodatek dla wlasnej plytki "PelletCAN v1.0" (hardware/pelletcan-board).
+# Zastepuje modul MCP2515 wbudowanym kontrolerem CAN ukladu ESP32-C6 i dodaje dwa wyjscia NC.
+#
+# Uzycie: w PelletCAN.yaml
+#   1. zmien "esp32: board:" na esp32-c6-devkitc-1 i dopisz "flash_size: 4MB",
+#   2. w "packages: tekla: files:" dopisz ten plik jako DRUGI:
+#        files: [esphome/PelletCAN_packages.yaml, esphome/PelletCAN_board.yaml]
+#   3. external_antenna zostaw "false" (modul ESP32-C6-WROOM-1U zawsze uzywa zlacza U.FL).
+# =====================================================================
+# Kontroler CAN w ESP32-C6: TX = GPIO18, RX = GPIO19 (transceiver SN65HVD230).
+canbus:
+  - id: !extend igneo_can
+    platform: esp32_can
+    tx_pin: GPIO18
+    rx_pin: GPIO19
+    cs_pin: !remove
+    clock: !remove
+    data_rate: !remove
+    on_frame:
+      # Zolta dioda CAN miga przy odebranych ramkach
+      - can_id: 0
+        can_id_mask: 0
+        then:
+          - output.turn_on: led_can
+          - delay: 20ms
+          - output.turn_off: led_can
+
+# SPI nie jest uzywane na tej plytce
+spi: !remove
+
+# Niebieska dioda STATUS
+status_led:
+  pin: GPIO20
+
+output:
+  # Przelacznik antenowy XIAO nie istnieje na tej plytce - kierujemy go na nieuzywane piny.
+  - id: !extend rf_switch_enable
+    pin: GPIO10
+  - id: !extend rf_ant_select
+    pin: GPIO11
+  - platform: gpio
+    id: led_can
+    pin: GPIO21
+
+# Wyjscia przekaznikowe, styk NC: OFF = obwod zamkniety (takze bez zasilania), ON = obwod otwarty.
+switch:
+  - platform: gpio
+    id: wy1_rozwarcie
+    name: "Wyjscie 1 - rozwarcie obwodu"
+    icon: "mdi:electric-switch"
+    pin: GPIO22
+    restore_mode: ALWAYS_OFF
+  - platform: gpio
+    id: wy2_rozwarcie
+    name: "Wyjscie 2 - rozwarcie obwodu"
+    icon: "mdi:electric-switch"
+    pin: GPIO23
+    restore_mode: ALWAYS_OFF

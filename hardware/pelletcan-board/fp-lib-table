@@ -1,0 +1,3 @@
+(fp_lib_table
+  (lib (name "PelletCAN")(type "KiCad")(uri "${KIPRJMOD}/lib/PelletCAN.pretty")(options "")(descr "ESP32-C6-WROOM-1U, Espressif, CC-BY-SA 4.0 z wyjatkiem dla projektow"))
+)
