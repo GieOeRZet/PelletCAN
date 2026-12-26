@@ -5,7 +5,7 @@ F='pelletcan-board'; mm=p.FromMM; V=lambda x,y:p.VECTOR2I(mm(x+100),mm(y+60))
 def nc(n,w,cl=.15,v=.6,d=.3): return dict(name=n,clearance=cl,track_width=w,via_diameter=v,via_drill=d,bus_width=12,wire_width=6,diff_pair_width=.2,diff_pair_gap=.2,diff_pair_via_gap=.25,line_style=0,microvia_diameter=.3,microvia_drill=.1,pcb_color='rgba(0, 0, 0, 0.000)',schematic_color='rgba(0, 0, 0, 0.000)')
 json.dump({'board':{'design_settings':{'rules':{'min_clearance':.15,'min_track_width':.15,'min_via_diameter':.5,'min_through_hole_diameter':.3,'min_hole_to_hole':.25,'min_copper_edge_clearance':.3,'min_hole_clearance':.2,'min_via_annular_width':.1,'solder_mask_clearance':0.0}}},
  'net_settings':{'classes':[nc('Default',.2),nc('Power',.5,.18,.7,.35),nc('Styki',.6,.4,.8,.4)],'meta':{'version':3},'net_colors':None,'netclass_assignments':None,
- 'netclass_patterns':[{'netclass':'Power','pattern':n} for n in ('+5V','VBUS','VEXT','VEXT_F','+3V3')]+[{'netclass':'Styki','pattern':n} for n in ('WY1_COM','WY1_NC','WY2_COM','WY2_NC')]},
+ 'netclass_patterns':[{'netclass':'Power','pattern':n} for n in ('+5V','VBUS','VEXT','VEXT_F','+3V3')]+[{'netclass':'Styki','pattern':n} for n in ('WY1_A','WY1_B','WY2_A','WY2_B')]},
  'meta':{'filename':F+'.kicad_pro','version':1},'schematic':{'legacy_lib_dir':'','legacy_lib_list':[]},'sheets':[[uid('sheet'),'']],'libraries':{'pinned_footprint_libs':[],'pinned_symbol_libs':[]},'text_variables':{}},open(F+'.kicad_pro','w'),indent=1)
 b=p.NewBoard(F+'.kicad_pcb'); ds=b.GetDesignSettings()
 nets={}
@@ -17,7 +17,6 @@ def load(lib):
 for r,(k,val,mpn,lib,pins,(x,y,a),d) in PARTS.items():
     f=load(lib); f.SetReference(r); f.SetValue(val); f.SetPosition(V(x,y)); f.SetOrientationDegrees(a); f.SetPath(p.KIID_PATH('/'+uid(r)))
     b.Add(f); f.SetProperty('MPN',mpn)
-    if r=='J3': f.SetAttributes(f.GetAttributes()|p.FP_EXCLUDE_FROM_POS_FILES)
     seen=set()
     for q in f.Pads():
         n=q.GetNumber()
@@ -26,8 +25,8 @@ for r,(k,val,mpn,lib,pins,(x,y,a),d) in PARTS.items():
     assert seen==set(pins),(r,set(pins)-seen)
     f.Reference().SetTextSize(p.VECTOR2I(mm(.8),mm(.8))); f.Reference().SetTextThickness(mm(.13)); f.Value().SetVisible(False)
 for i,(x,y) in enumerate(HOLES):
-    f=load('MountingHole:MountingHole_2.7mm_M2.5'); f.SetReference(f'H{i+1}'); f.Reference().SetVisible(False); f.SetPosition(V(x,y)); f.SetAttributes(p.FP_EXCLUDE_FROM_BOM|p.FP_EXCLUDE_FROM_POS_FILES|p.FP_BOARD_ONLY); b.Add(f)
-W,H=BOARD; r=2.5
+    f=load('MountingHole:MountingHole_2.2mm_M2'); f.SetReference(f'H{i+1}'); f.Reference().SetVisible(False); f.SetPosition(V(x,y)); f.SetAttributes(p.FP_EXCLUDE_FROM_BOM|p.FP_EXCLUDE_FROM_POS_FILES|p.FP_BOARD_ONLY); b.Add(f)
+W,H=BOARD; r=2
 def seg(a,c):
     s=p.PCB_SHAPE(b,p.SHAPE_T_SEGMENT); s.SetStart(V(*a)); s.SetEnd(V(*c)); s.SetLayer(p.Edge_Cuts); s.SetWidth(mm(.1)); b.Add(s)
 def arc(a,m,c):

@@ -24,7 +24,7 @@ G2={ # rysunki dla elementow dwukoncowkowych
 'C':[((-2.54,0),(-.5,0)),((-.5,1.7),(-.5,-1.7)),((.5,1.7),(.5,-1.7)),((.5,0),(2.54,0))],
 'D':[((-2.54,0),(2.54,0)),((-1.27,1.27),(-1.27,-1.27)),((1.27,1.27),(1.27,-1.27),(-1.27,0),(1.27,1.27))],
 'SW':[((-2.54,0),(-1.27,0),(1.27,1.27)),((1.27,0),(2.54,0))]}
-G2['LED']=G2['D']+[((0,1.8),(-1,2.8)),((1,1.8),(0,2.8))]; G2['DZ']=G2['D']+[((-1.27,1.27),(-.8,1.6)),((-1.27,-1.27),(-1.74,-1.6))]
+G2['L']=[(-2.54,.7,2.54,-.7)]; G2['LED']=G2['D']+[((0,1.8),(-1,2.8)),((1,1.8),(0,2.8))]; G2['DZ']=G2['D']+[((-1.27,1.27),(-.8,1.6)),((-1.27,-1.27),(-1.74,-1.6))]
 st='(stroke (width 0.2) (type default)) (fill (type none))'
 def sym(r):
     k=key(r); w,h,top,pos=geom(r); ic=PARTS[r][0] in 'UJ'; o=[f'(symbol "PelletCAN:{k}" (pin_numbers{"" if ic else " hide"}) (pin_names (offset 0.5){"" if ic else " hide"}) (in_bom yes) (on_board yes)' if not ic else f'(symbol "PelletCAN:{k}" (pin_names (offset 0.5)) (in_bom yes) (on_board yes)']
@@ -38,9 +38,9 @@ def sym(r):
     o.append(f')(symbol "{k}_1_1"')
     for n,(x,y,s) in pos.items(): o.append(f'(pin passive line (at {x:.2f} {y:.2f} {0 if s<0 else 180}) (length 2.54) (name "{PINNAMES[r][n]}" {fx}) (number "{n}" {fx}))')
     return '\n'.join(o)+'))'
-GR=[('MODUL ESP32-C6',(20,25),['U1']),('USB-C I OCHRONA ESD',(128,25),['J1','U4','R1','R2']),('ZASILANIE',(20,125),['D1','D2','F1','D3','U3','C4','C7','C5']),
-('CAN 2.0 + TERMINACJA',(230,25),['U2','D4','J2','SW3','R8','R7','R6','C6','C8']),('RESET / BOOT / ODSPRZEGANIE',(128,125),['SW1','SW2','R3','R4','R5','C1','C2','C3']),('LED I SERWIS',(230,125),['D5','D6','D7','R9','R10','R11','J3']),('2 WYJSCIA NC (PRZEKAZNIKI)',(320,25),['K1','K2','Q1','Q2','J4','D8','D9','R12','R13'])]
-out=[f'(kicad_sch (version 20230121) (generator eeschema)\n(uuid {uid("sheet")})\n(paper "A3")\n(title_block (title "PelletCAN - plytka ESP32-C6 + CAN") (date "2026-12-26") (rev "1.0") (comment 1 "Masa wspolna, bez izolacji galwanicznej"))\n(lib_symbols']
+GR=[('MODUL ESP32-C6',(20,25),['U1']),('USB-C I OCHRONA ESD',(128,25),['J1','U4','R1','R2']),('ZASILANIE',(20,125),['D1','D2','F1','D3','U3','C10','C4','L1','C9','C5','C7']),
+('CAN 2.0 + TERMINACJA',(230,25),['U2','D4','SW3','R8','R7','R6','C6','C8']),('RESET / BOOT / ODSPRZEGANIE',(128,125),['SW1','SW2','R3','R4','R5','C1','C2','C3']),('LED',(230,125),['D5','D6','D7','R9','R10','R11']),('2 WYJSCIA POLPRZEWODNIKOWE',(320,25),['K1','K2','R12','R13']),('ZACISKI',(320,125),['J2'])]
+out=[f'(kicad_sch (version 20230121) (generator eeschema)\n(uuid {uid("sheet")})\n(paper "A3")\n(title_block (title "PelletCAN - plytka ESP32-C6 + CAN") (date "2026-12-26") (rev "1.1") (comment 1 "Masa wspolna, bez izolacji galwanicznej"))\n(lib_symbols']
 done=set()
 for r in PARTS:
     if key(r) not in done: done.add(key(r)); out.append(sym(r))
@@ -54,7 +54,7 @@ for title,(gx,gy),refs in GR:
         X=gr(gx+(40 if big else 24+c*48)); Y=gr(cy[c]+3+top); cy[c]+=h+(9 if PARTS[r][0] in 'UJ' else 10)
         kv,val,mpn,lib,pins,_,d=PARTS[r]
         up=top+2.2 if PARTS[r][0] in 'UJ' else 3
-        body.append(f'(symbol (lib_id "PelletCAN:{key(r)}") (at {X:.2f} {Y:.2f} 0) (unit 1) (in_bom yes) (on_board yes) (dnp {"yes" if r=="J3" else "no"}) (uuid {uid(r)})')
+        body.append(f'(symbol (lib_id "PelletCAN:{key(r)}") (at {X:.2f} {Y:.2f} 0) (unit 1) (in_bom yes) (on_board yes) (dnp no) (uuid {uid(r)})')
         body.append(f'(property "Reference" "{r}" (at {X-1:.2f} {Y-up:.2f} 0) {eff("right")}) (property "Value" "{val}" (at {X:.2f} {Y-up:.2f} 0) {eff("left")}) (property "Footprint" "{lib}" (at {X} {Y} 0) {hid}) (property "Datasheet" "" (at {X} {Y} 0) {hid}) (property "MPN" "{mpn}" (at {X} {Y} 0) {hid}) (property "Opis" "{d}" (at {X} {Y} 0) {hid})')
         for n in pos: body.append(f'(pin "{n}" (uuid {uid(r+"."+n)}))')
         body.append(f'(instances (project "{F}" (path "/{uid("sheet")}" (reference "{r}") (unit 1)))))')

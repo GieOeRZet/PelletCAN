@@ -1,6 +1,6 @@
 # =====================================================================
-# Dodatek dla wlasnej plytki "PelletCAN v1.0" (hardware/pelletcan-board).
-# Zastepuje modul MCP2515 wbudowanym kontrolerem CAN ukladu ESP32-C6 i dodaje dwa wyjscia NC.
+# Dodatek dla wlasnej plytki "PelletCAN v1.1" (hardware/pelletcan-board).
+# Zastepuje modul MCP2515 wbudowanym kontrolerem CAN ukladu ESP32-C6 i dodaje dwa wyjscia.
 #
 # Uzycie: w PelletCAN.yaml
 #   1. zmien "esp32: board:" na esp32-c6-devkitc-1 i dopisz "flash_size: 4MB",
@@ -43,17 +43,19 @@ output:
     id: led_can
     pin: GPIO21
 
-# Wyjscia przekaznikowe, styk NC: OFF = obwod zamkniety (takze bez zasilania), ON = obwod otwarty.
+# Wyjscia na przekaznikach polprzewodnikowych. Znaczenie ON zalezy od wlutowanej czesci K1/K2:
+#   CPC1017N (NO): ON = obwod zamkniety, OFF i brak zasilania = obwod otwarty
+#   CPC1117N (NC): ON = obwod otwarty,   OFF i brak zasilania = obwod zamkniety
 switch:
   - platform: gpio
-    id: wy1_rozwarcie
-    name: "Wyjscie 1 - rozwarcie obwodu"
+    id: wyjscie_1
+    name: "Wyjscie 1"
     icon: "mdi:electric-switch"
     pin: GPIO22
     restore_mode: ALWAYS_OFF
   - platform: gpio
-    id: wy2_rozwarcie
-    name: "Wyjscie 2 - rozwarcie obwodu"
+    id: wyjscie_2
+    name: "Wyjscie 2"
     icon: "mdi:electric-switch"
     pin: GPIO23
     restore_mode: ALWAYS_OFF

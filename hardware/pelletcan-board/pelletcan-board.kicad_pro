@@ -265,19 +265,19 @@
       },
       {
         "netclass": "Styki",
-        "pattern": "WY1_COM"
+        "pattern": "WY1_A"
       },
       {
         "netclass": "Styki",
-        "pattern": "WY1_NC"
+        "pattern": "WY1_B"
       },
       {
         "netclass": "Styki",
-        "pattern": "WY2_COM"
+        "pattern": "WY2_A"
       },
       {
         "netclass": "Styki",
-        "pattern": "WY2_NC"
+        "pattern": "WY2_B"
       }
     ]
   },
