@@ -1,6 +1,6 @@
 # Obudowa TeklaPelletCAN
 
-Pudełko 35 × 33 × 21,5 mm na XIAO ESP32-C6 z płytką Seeed CAN Bus Breakout. Zatrzask bez śrubek, przyciski RESET i BOOT w pokrywie, złącze SMA w ściance 2 mm, płaski spód pod taśmę dwustronną.
+Pudełko 35 × 33 × 21,5 mm na XIAO ESP32-C6 z płytką Seeed CAN Bus Breakout. Zatrzask bez śrubek, otwory z prowadnicami na wykałaczkę do RESET i BOOT, złącze SMA w ściance 2 mm, płaski spód pod taśmę dwustronną.
 
 - `TeklaPelletCAN-korpus.stl`, `TeklaPelletCAN-pokrywa.stl` – po 1 sztuce, już ustawione do druku, bez podpór.
 - `TeklaPelletCAN.3mf` – obie części razem.
